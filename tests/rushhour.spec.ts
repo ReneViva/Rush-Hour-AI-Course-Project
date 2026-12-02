@@ -17,7 +17,7 @@ async function openSite(page: Page, path = '/') {
 }
 
 async function openSearch(page: Page) {
-  await page.getByRole('button', { name: 'Compare BFS & A*' }).click();
+  await page.getByRole('button', { name: 'Compare search algorithms' }).click();
   await expect(page.getByRole('heading', { name: 'Compare the searches' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next step' })).toBeEnabled();
 }
@@ -143,7 +143,7 @@ test('uses the offline static bundle in a subdirectory and replays the real Pyth
   const external = await openSite(page, '/lab/');
   await openSearch(page);
   await page.getByRole('button', { name: 'Finish search' }).click();
-  await expect(page.getByText(/Both found a 4-move solution/)).toBeVisible();
+  await expect(page.getByText(/BFS and A\* both found the shortest solution: 4 moves/)).toBeVisible();
   await page.getByRole('button', { name: 'Replay A* solution' }).click();
   const timeline = page.getByRole('slider', { name: 'Solution timeline' });
   await expect(page.getByRole('heading', { name: 'Move 0 of 4' })).toBeVisible();
@@ -235,7 +235,7 @@ test('shows and independently inspects real BFS and A* branches at the same sear
   await expect(astarPicker).toHaveValue('4');
 
   await page.getByRole('button', { name: 'Finish search' }).click();
-  await expect(page.getByText(/Both found a 4-move solution/)).toBeVisible();
+  await expect(page.getByText(/BFS and A\* both found the shortest solution: 4 moves/)).toBeVisible();
   await expect(bfs.getByText('Path to the goal')).toBeVisible();
   await expect(astar.getByText('Path to the goal')).toBeVisible();
   await expect(bfs.getByText(/Showing the first 48 of/)).toBeVisible();
@@ -250,7 +250,7 @@ test('expands one search without resetting playback or the hidden lane', async (
   const bfs = page.getByRole('article', { name: 'Breadth-first search', exact: true });
   const astar = page.getByRole('article', { name: 'A* search', exact: true });
   const expandAstar = astar.getByRole('button', { name: 'A* search Expand', exact: true });
-  const showBoth = astar.getByRole('button', { name: 'A* search Show both algorithms', exact: true });
+  const showBoth = astar.getByRole('button', { name: 'A* search Show all algorithms', exact: true });
   const bfsPicker = bfs.getByRole('combobox', { name: 'Inspect a position' });
   const bfsExpanded = page.getByTestId('bfs-expanded');
   const astarExpanded = page.getByTestId('astar-expanded');
@@ -328,7 +328,7 @@ test('keeps a manually panned tree steady during playback and marks omitted pare
   })).toBe(true);
 
   await page.getByRole('button', { name: 'Finish search' }).click();
-  await expect(page.getByText(/Both found a 23-move solution/)).toBeVisible();
+  await expect(page.getByText(/BFS and A\* both found the shortest solution: 23 moves/)).toBeVisible();
   const astar = page.getByRole('region', { name: 'A* search tree', exact: true });
   await expect(astar.getByText('Path to the goal')).toBeVisible();
   await expect(astar.locator('.search-tree-stub').first()).toContainText(/outside sample/);
@@ -371,10 +371,10 @@ test.describe('touch and reduced motion', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     await page.getByRole('button', { name: 'Breadth-first search Expand', exact: true }).tap();
-    await expect(page.getByRole('button', { name: 'Breadth-first search Show both algorithms', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Breadth-first search Show all algorithms', exact: true })).toBeVisible();
     const lanePicker = page.getByRole('group', { name: 'Visible search' });
     await lanePicker.getByRole('button', { name: 'A*', exact: true }).tap();
-    await page.getByRole('button', { name: 'A* search Show both algorithms', exact: true }).tap();
+    await page.getByRole('button', { name: 'A* search Show all algorithms', exact: true }).tap();
     await expect(lanePicker.getByRole('button', { name: 'A*', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(astarTree).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
@@ -395,10 +395,63 @@ test('keeps manual play available and retries a failed Python startup', async ({
   await page.context().route('**/pyodide/pyodide.mjs', (route) => route.abort(), { times: 1 });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Rush Hour', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Compare BFS & A*' }).click();
+  await page.getByRole('button', { name: 'Compare search algorithms' }).click();
   await expect(page.getByRole('alert')).toContainText('The solver could not run');
   await page.getByRole('button', { name: 'Retry solver' }).click();
   await expect(page.getByRole('button', { name: 'Next step' })).toBeEnabled();
   await page.getByRole('button', { name: 'Finish search' }).click();
-  await expect(page.getByText(/Both found a 4-move solution/)).toBeVisible();
+  await expect(page.getByText(/BFS and A\* both found the shortest solution: 4 moves/)).toBeVisible();
+});
+
+test('weighted A* and greedy trade solution length for less search, and settings restart the comparison', async ({ page }, testInfo) => {
+  await openSite(page);
+  await page.getByLabel('Puzzle library').selectOption('expert-01');
+  await openSearch(page);
+  await expect(page.getByRole('article', { name: 'Weighted A* (w = 2)', exact: true })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Greedy best-first', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Finish search' }).click();
+  const results = page.getByRole('region', { name: 'Comparison results' });
+  await expect(results.getByText(/BFS and A\* both found the shortest solution: 20 moves/)).toBeVisible();
+  await expect(page.getByTestId('score-astar')).toContainText('Shortest');
+  await expect(page.getByTestId('score-wastar')).toContainText('21 moves');
+  await expect(page.getByTestId('score-wastar')).toContainText('+1 move');
+  await expect(page.getByTestId('score-greedy')).toContainText('+3 moves');
+  await expect(results).toContainText('its guarantee allows up to 40');
+  await checkA11y(page);
+  await page.screenshot({ path: testInfo.outputPath('weighted-results.png'), fullPage: true, animations: 'disabled' });
+
+  await page.getByLabel('Weight for Weighted A*').selectOption('5');
+  await expect(page.getByText('Search paused', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('wastar-expanded')).toHaveText('0');
+  await expect(page.getByRole('article', { name: 'Weighted A* (w = 5)', exact: true })).toBeVisible();
+  await page.getByLabel('Heuristic').selectOption('blocking_chain');
+  await page.getByRole('button', { name: 'Finish search' }).click();
+  await expect(page.getByTestId('score-astar')).toContainText('Shortest');
+  await page.getByRole('button', { name: 'Replay Weighted A* (w = 5) solution' }).click();
+  await expect(page.getByRole('heading', { name: 'Replay the Weighted A* (w = 5) solution' })).toBeVisible();
+});
+
+test('benchmarks every algorithm on all 32 puzzles with summary statistics and a CSV', async ({ page }, testInfo) => {
+  const external = await openSite(page);
+  await page.getByRole('button', { name: 'Benchmark all puzzles' }).click();
+  await expect(page.getByRole('heading', { name: 'Benchmark all puzzles' })).toBeVisible();
+  await page.getByRole('button', { name: 'Run benchmark' }).click();
+  await expect(page.getByText(/Finished 32 puzzles × 4 algorithms/)).toBeVisible({ timeout: 60_000 });
+  for (const algorithm of ['bfs', 'astar', 'wastar', 'greedy']) {
+    await expect(page.getByTestId(`benchmark-${algorithm}`)).toContainText('32/32');
+  }
+  await expect(page.getByTestId('benchmark-bfs')).toContainText('100%');
+  await expect(page.getByTestId('benchmark-astar')).toContainText('100%');
+  await expect(page.getByRole('img', { name: /^Search effort by difficulty/ })).toBeVisible();
+  await page.getByRole('group', { name: 'Difficulty tier' }).getByRole('button', { name: 'Expert' }).click();
+  await expect(page.getByTestId('benchmark-bfs')).toContainText('8/8');
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download CSV' }).click();
+  const csv = await (await download).path();
+  const { readFileSync } = await import('node:fs');
+  const lines = readFileSync(csv, 'utf8').trim().split(/\r?\n/);
+  expect(lines).toHaveLength(1 + 32 * 4);
+  await checkA11y(page);
+  await page.screenshot({ path: testInfo.outputPath('benchmark.png'), fullPage: true, animations: 'disabled' });
+  expect(external).toEqual([]);
 });

@@ -1,4 +1,5 @@
 import { describeMove, isSolved, type Board as PuzzleBoard, type Move } from '../lib/model';
+import { algorithmLabel } from '../solver/algorithms';
 import type { Algorithm } from '../solver/protocol';
 import { useSolutionPlayback } from '../hooks/useSolutionPlayback';
 import { Board } from './Board';
@@ -9,15 +10,16 @@ type ReplayProps = {
   board: PuzzleBoard;
   moves: Move[];
   algorithm: Algorithm;
+  weight: number | null;
   onBack(): void;
 };
 
-export function Replay({ board, moves, algorithm, onBack }: ReplayProps) {
+export function Replay({ board, moves, algorithm, weight, onBack }: ReplayProps) {
   const playback = useSolutionPlayback(board, moves);
   const { index, total, atEnd, playing, seek, speed, setSpeed, toggle } = playback;
   const lastMove = index > 0 ? moves[index - 1] : null;
   const solved = atEnd && playback.validPath && isSolved(playback.board);
-  const name = algorithm === 'bfs' ? 'BFS' : 'A*';
+  const name = algorithmLabel(algorithm, weight);
 
   return (
     <section className="replay-screen" aria-labelledby="replay-title">

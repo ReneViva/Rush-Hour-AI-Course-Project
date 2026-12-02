@@ -1,4 +1,4 @@
-import type { FramePair, Preset, WorkerReply, WorkerRequest } from './protocol';
+import type { FrameSet, MetricsSet, Preset, WorkerReply, WorkerRequest } from './protocol';
 
 type PyCallable = ((...args: (number | string)[]) => unknown) & { destroy(): void };
 type PythonRuntime = {
@@ -73,9 +73,14 @@ scope.onmessage = async ({ data }) => {
       case 'start':
       case 'advance': {
         const result = data.type === 'start'
-          ? callPython('start', JSON.stringify(data.board))
+          ? callPython('start', JSON.stringify(data.board), JSON.stringify(data.options))
           : callPython('advance', data.rounds);
-        scope.postMessage({ type: 'frames', id: data.id, frames: JSON.parse(String(result)) as FramePair });
+        scope.postMessage({ type: 'frames', id: data.id, frames: JSON.parse(String(result)) as FrameSet });
+        break;
+      }
+      case 'solve': {
+        const result = callPython('solve_board', JSON.stringify(data.board), JSON.stringify(data.options));
+        scope.postMessage({ type: 'metrics', id: data.id, metrics: JSON.parse(String(result)) as MetricsSet });
         break;
       }
       case 'reset':

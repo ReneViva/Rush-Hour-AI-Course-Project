@@ -1,29 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Board } from '../lib/model';
-import type { FramePair, Preset, WorkerReply, WorkerRequest } from '../solver/protocol';
+import { DEFAULT_OPTIONS } from '../solver/algorithms';
+import type { FrameSet, MetricsSet, Preset, SearchOptions, WorkerReply, WorkerRequest } from '../solver/protocol';
 
 type SearchState = 'idle' | 'starting' | 'paused' | 'playing' | 'finishing' | 'complete';
 type SolverView = {
   status: 'loading' | 'ready' | 'error';
   error: string | null;
-  frames: FramePair | null;
+  frames: FrameSet | null;
   searchState: SearchState;
   speed: number;
   busy: boolean;
   canRestart: boolean;
+  options: SearchOptions;
 };
 
 const initialView: SolverView = {
   status: 'loading', error: null, frames: null, searchState: 'idle', speed: 550,
-  busy: false, canRestart: false,
+  busy: false, canRestart: false, options: DEFAULT_OPTIONS,
 };
+const STARTUP_TIMEOUT_MS = 45_000;
+const FINISH_ROUNDS = 96;
 
-function isTerminal(pair: FramePair) {
-  return [pair.bfs.status, pair.astar.status].every(
-    (status) => status === 'solved' || status === 'unsolvable' || status === 'limited',
+function isTerminal(frames: FrameSet) {
+  return Object.values(frames).every(
+    ({ status }) => status === 'solved' || status === 'unsolvable' || status === 'limited',
   );
 }
 
+/** One-off requests (random puzzle, benchmark solve) waiting for a reply with their ID. */
+type Pending = { resolve(reply: WorkerReply | null): void };
+
+/**
+ * Owns the solver worker and the comparison playback state machine:
+ * idle → starting → paused ⇄ playing → finishing → complete.
+ * Replies to superseded requests are ignored by ID.
+ */
 class SolverController {
   private worker: Worker | null = null;
   private view = initialView;
@@ -31,8 +43,8 @@ class SolverController {
   private timer: number | undefined;
   private startupTimer: number | undefined;
   private request: { id: number; intent: 'start' | 'next' | 'play' | 'finish' } | null = null;
-  private buffered: FramePair | null = null;
-  private randomRequests = new Map<number, (preset: Preset | null) => void>();
+  private buffered: FrameSet | null = null;
+  private pending = new Map<number, Pending>();
   private board: Board | null = null;
 
   constructor(private readonly publish: (view: SolverView) => void) {
@@ -64,7 +76,7 @@ class SolverController {
       worker.onmessageerror = () => {
         if (this.worker === worker) this.fail('The solver returned a message that could not be read.');
       };
-      this.startupTimer = window.setTimeout(() => this.fail('The solver took too long to start.'), 45_000);
+      this.startupTimer = window.setTimeout(() => this.fail('The solver took too long to start.'), STARTUP_TIMEOUT_MS);
       this.send({ type: 'init', baseUrl: new URL(import.meta.env.BASE_URL, document.baseURI).href });
     } catch (error) {
       this.fail(error instanceof Error ? error.message : String(error));
@@ -83,11 +95,11 @@ class SolverController {
       if (this.board && this.view.searchState === 'starting') this.begin(this.board);
       return;
     }
-    if (reply.type === 'preset' || reply.type === 'error') {
-      const resolve = reply.id === undefined ? undefined : this.randomRequests.get(reply.id);
-      if (resolve && reply.id !== undefined) {
-        this.randomRequests.delete(reply.id);
-        resolve(reply.type === 'preset' ? reply.preset : null);
+    if (reply.type === 'preset' || reply.type === 'metrics' || reply.type === 'error') {
+      const pending = reply.id === undefined ? undefined : this.pending.get(reply.id);
+      if (pending && reply.id !== undefined) {
+        this.pending.delete(reply.id);
+        pending.resolve(reply);
         return;
       }
       if (reply.type === 'error' && (reply.id === undefined || reply.id === this.request?.id)) {
@@ -108,7 +120,7 @@ class SolverController {
     this.schedule();
   }
 
-  private show(frames: FramePair) {
+  private show(frames: FrameSet) {
     const mode = this.view.searchState;
     this.update({
       frames, busy: false,
@@ -120,14 +132,14 @@ class SolverController {
     window.clearTimeout(this.timer);
     const mode = this.view.searchState;
     if (mode === 'playing') this.timer = window.setTimeout(() => this.advance('play', 1), this.view.speed);
-    if (mode === 'finishing') this.timer = window.setTimeout(() => this.advance('finish', 96), 0);
+    if (mode === 'finishing') this.timer = window.setTimeout(() => this.advance('finish', FINISH_ROUNDS), 0);
   }
 
   private begin(board: Board) {
     const id = ++this.id;
     this.request = { id, intent: 'start' };
     this.update({ busy: true });
-    this.send({ type: 'start', id, board });
+    this.send({ type: 'start', id, board, options: this.view.options });
   }
 
   private advance(intent: 'next' | 'play' | 'finish', rounds: number) {
@@ -145,11 +157,27 @@ class SolverController {
     this.send({ type: 'advance', id, rounds });
   }
 
+  /** Send a one-off request and resolve with its reply, or null if the worker restarts first. */
+  private ask(build: (id: number) => WorkerRequest) {
+    if (this.view.status !== 'ready') return Promise.resolve(null);
+    const id = ++this.id;
+    return new Promise<WorkerReply | null>((resolve) => {
+      this.pending.set(id, { resolve });
+      this.send(build(id));
+    });
+  }
+
   start(board: Board) {
     this.stopSearch();
     this.board = structuredClone(board);
     this.update({ frames: null, busy: false, searchState: 'starting', canRestart: true });
     if (this.view.status === 'ready') this.begin(this.board);
+  }
+
+  /** Change the heuristic or weight. A comparison in progress starts over with the new settings. */
+  setOptions(patch: Partial<SearchOptions>) {
+    this.update({ options: { ...this.view.options, ...patch } });
+    if (this.board && this.view.searchState !== 'idle') this.start(this.board);
   }
 
   play() {
@@ -172,7 +200,7 @@ class SolverController {
     if (this.view.searchState !== 'paused' && this.view.searchState !== 'playing') return;
     window.clearTimeout(this.timer);
     this.update({ searchState: 'finishing' });
-    this.advance('finish', 96);
+    this.advance('finish', FINISH_ROUNDS);
   }
 
   setSpeed(speed: number) {
@@ -206,13 +234,16 @@ class SolverController {
     this.boot();
   }
 
-  random(seed: number) {
-    if (this.view.status !== 'ready') return Promise.resolve(null);
-    const id = ++this.id;
-    return new Promise<Preset | null>((resolve) => {
-      this.randomRequests.set(id, resolve);
-      this.send({ type: 'random', id, seed });
-    });
+  async random(seed: number): Promise<Preset | null> {
+    const reply = await this.ask((id) => ({ type: 'random', id, seed }));
+    return reply?.type === 'preset' ? reply.preset : null;
+  }
+
+  /** Run every algorithm to completion on one board and return metrics only. */
+  async solve(board: Board, options: SearchOptions): Promise<MetricsSet | null> {
+    const reply = await this.ask((id) => ({ type: 'solve', id, board, options }));
+    if (reply?.type === 'error') throw new Error(reply.message);
+    return reply?.type === 'metrics' ? reply.metrics : null;
   }
 
   dispose() {
@@ -222,8 +253,8 @@ class SolverController {
     this.worker = null;
     this.request = null;
     this.buffered = null;
-    this.randomRequests.forEach((resolve) => resolve(null));
-    this.randomRequests.clear();
+    this.pending.forEach(({ resolve }) => resolve(null));
+    this.pending.clear();
   }
 }
 
@@ -241,6 +272,7 @@ export function useSolverWorker() {
 
   const controls = useMemo(() => ({
     start: (board: Board) => controller.current?.start(board),
+    setOptions: (options: Partial<SearchOptions>) => controller.current?.setOptions(options),
     play: () => controller.current?.play(),
     pause: () => controller.current?.pause(),
     next: () => controller.current?.next(),
@@ -251,6 +283,7 @@ export function useSolverWorker() {
     retry: () => controller.current?.retry(),
     setSpeed: (speed: number) => controller.current?.setSpeed(speed),
     random: (seed: number) => controller.current?.random(seed) ?? Promise.resolve(null),
+    solve: (board: Board, options: SearchOptions) => controller.current?.solve(board, options) ?? Promise.resolve(null),
   }), []);
 
   return { ...view, ...controls };

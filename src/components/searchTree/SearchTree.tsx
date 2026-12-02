@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Axis, Board as Puzzle, Move } from '../../lib/model';
+import { algorithmLabel, scoreFormula } from '../../solver/algorithms';
 import type { Algorithm, SearchTrace, TreeNode } from '../../solver/protocol';
 import { CARD_HEIGHT, CARD_WIDTH, layoutSearchTree } from '../../lib/searchTreeLayout';
 import { useSearchTreeCamera } from '../../hooks/useSearchTreeCamera';
@@ -40,9 +41,23 @@ function previewBoard(board: Puzzle, node: TreeNode, current: boolean): Puzzle |
   };
 }
 
-function PositionCard({ position, label, pinned, keyboardTabStop, compact, stubId, onSelect }: {
+/** Card caption: depth for BFS, h for Greedy, f for the A* family. */
+function costText(algorithm: Algorithm, node: TreeNode) {
+  if (node.f === null) return `depth ${node.depth}`;
+  return algorithm === 'greedy' ? `h = ${node.h}` : `f = ${node.f}`;
+}
+
+const overviewText: Record<Algorithm, string> = {
+  bfs: 'Depth counts the moves from Start.',
+  astar: 'A* favors the lowest estimated total, f = g + h.',
+  wastar: 'Weighted A* favors the lowest f = g + w·h.',
+  greedy: 'Greedy favors the lowest estimate h, ignoring depth.',
+};
+
+function PositionCard({ position, label, cost, pinned, keyboardTabStop, compact, stubId, onSelect }: {
   position: CardPosition;
   label: string;
+  cost: string;
   pinned: boolean;
   keyboardTabStop: boolean;
   compact: boolean;
@@ -58,7 +73,6 @@ function PositionCard({ position, label, pinned, keyboardTabStop, compact, stubI
 
   if (compact) return <div className={classes} style={style} aria-hidden="true" />;
 
-  const cost = node.h === null ? `depth ${node.depth}` : `f = ${node.depth + node.h}`;
   return (
     <button className={classes} style={style} type="button" tabIndex={keyboardTabStop ? 0 : -1} aria-pressed={pinned}
       aria-current={node.status === 'active' || node.status === 'goal' ? 'step' : undefined}
@@ -74,8 +88,13 @@ function PositionCard({ position, label, pinned, keyboardTabStop, compact, stubI
   );
 }
 
-export function SearchTree({ algorithm, board, trace }: { algorithm: Algorithm; board: Puzzle; trace: SearchTrace }) {
-  const name = algorithm === 'bfs' ? 'BFS' : 'A*';
+export function SearchTree({ algorithm, weight, board, trace }: {
+  algorithm: Algorithm;
+  weight: number | null;
+  board: Puzzle;
+  trace: SearchTrace;
+}) {
+  const name = algorithmLabel(algorithm, weight);
   const [pinnedId, setPinnedId] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
   const layout = useMemo(() => layoutSearchTree(trace), [trace]);
@@ -112,7 +131,7 @@ export function SearchTree({ algorithm, board, trace }: { algorithm: Algorithm; 
     <section className="search-tree" aria-label={`${name} search tree`}>
       <div className="search-tree-overview">
         <h3>Search tree</h3>
-        <p>{algorithm === 'bfs' ? 'Depth counts the moves from Start.' : 'A* favors the lowest estimated total cost, f.'} Select a position to see its board.</p>
+        <p>{overviewText[algorithm]} Select a position to see its board.</p>
       </div>
       <div className="search-tree-toolbar">
         <div className="search-tree-tools" role="group" aria-label={`${name} diagram controls`}>
@@ -156,6 +175,7 @@ export function SearchTree({ algorithm, board, trace }: { algorithm: Algorithm; 
             ))}
             {layout.nodes.map((position) => (
               <PositionCard key={position.node.id} position={position} label={moveLabel(position.node.move, axes)}
+                cost={costText(algorithm, position.node)}
                 pinned={pinnedId === position.node.id} compact={compact}
                 keyboardTabStop={inspected?.node.id === position.node.id}
                 stubId={position.missingParent ? `${algorithm}-tree-parent-${position.node.id}` : undefined}
@@ -218,7 +238,8 @@ export function SearchTree({ algorithm, board, trace }: { algorithm: Algorithm; 
               {inspectedNode.h === null ? <><dt>Depth</dt><dd>{moveCount(inspectedNode.depth)}</dd></> : <>
                 <dt>g</dt><dd>{moveCount(inspectedNode.depth)} from Start</dd>
                 <dt>h</dt><dd>{moveCount(inspectedNode.h)} estimated left</dd>
-                <dt>f</dt><dd>{inspectedNode.depth} + {inspectedNode.h} = {inspectedNode.depth + inspectedNode.h}</dd>
+                <dt>{algorithm === 'greedy' ? 'Priority' : 'f'}</dt>
+                <dd>{scoreFormula(algorithm, weight, inspectedNode.depth, inspectedNode.h)} = {inspectedNode.f}</dd>
               </>}
             </dl>
           </div>
