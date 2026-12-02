@@ -5,7 +5,26 @@ type PyCallable = ((...args: (number | string)[]) => unknown) & { destroy(): voi
 type PythonRuntime = {
   runPythonAsync(source: string): Promise<unknown>;
   globals: { get(name: string): PyCallable };
+  FS: { mkdirTree(path: string): void; writeFile(path: string, data: string): void };
 };
+type SolverManifest = { package: string; modules: string[] };
+
+const SOLVER_ROOT = '/solver';
+
+async function fetchText(url: URL) {
+  const response = await fetch(url, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`Could not load the Python solver (${response.status}).`);
+  return response.text();
+}
+
+/** Download the solver package listed in manifest.json, as file name and source pairs. */
+async function loadSolverSources(baseUrl: string) {
+  const root = new URL('python/', baseUrl);
+  const manifest = JSON.parse(await fetchText(new URL('manifest.json', root))) as SolverManifest;
+  const files = await Promise.all(manifest.modules.map(async (module) =>
+    [module, await fetchText(new URL(`${manifest.package}/${module}`, root))] as const));
+  return { name: manifest.package, files };
+}
 
 const scope = self as unknown as {
   postMessage(message: WorkerReply): void;
@@ -16,20 +35,22 @@ let runtime: PythonRuntime | null = null;
 async function initialize(baseUrl: string) {
   const indexURL = new URL('pyodide/', baseUrl).href;
   const moduleUrl = new URL('pyodide.mjs', indexURL).href;
-  const sourceUrl = new URL('python/rushhour.py', baseUrl);
-  const [module, sourceResponse] = await Promise.all([
+  const [module, solver] = await Promise.all([
     import(/* @vite-ignore */ moduleUrl) as Promise<{
       loadPyodide(options: { indexURL: string }): Promise<PythonRuntime>;
     }>,
-    fetch(sourceUrl, { cache: 'no-cache' }),
+    loadSolverSources(baseUrl),
   ]);
-  if (!sourceResponse.ok) throw new Error(`Could not load the Python solver (${sourceResponse.status}).`);
 
-  const [python, source] = await Promise.all([
-    module.loadPyodide({ indexURL }),
-    sourceResponse.text(),
-  ]);
-  await python.runPythonAsync(source);
+  const python = await module.loadPyodide({ indexURL });
+  const packageDir = `${SOLVER_ROOT}/${solver.name}`;
+  python.FS.mkdirTree(packageDir);
+  for (const [file, source] of solver.files) python.FS.writeFile(`${packageDir}/${file}`, source);
+  await python.runPythonAsync(`
+import sys
+sys.path.insert(0, ${JSON.stringify(SOLVER_ROOT)})
+from ${solver.name}.bridge import advance, random_board, reset, solve_board, start
+`);
   runtime = python;
 }
 
