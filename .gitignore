@@ -10,3 +10,4 @@ reports/
 *.zip
 public/licenses/
 .impeccable/review/
+.claude/settings.local.json
