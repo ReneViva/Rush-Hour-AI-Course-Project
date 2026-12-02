@@ -53,7 +53,7 @@ function tone(id: string) {
 }
 
 function vehicleLabel(vehicle: Vehicle) {
-  const name = vehicle.id === 'X' ? 'Target vehicle X' : `Vehicle ${vehicle.id}`
+  const name = vehicle.id === 'X' ? 'Target car X' : `Vehicle ${vehicle.id}`
   const orientation = vehicle.axis === 'H' ? 'horizontal' : 'vertical'
   return `${name}, ${orientation}, ${vehicle.length} cells, row ${String.fromCharCode(65 + vehicle.row)}, column ${vehicle.col + 1}`
 }
@@ -117,7 +117,7 @@ export function Board({ board, label, mode = 'play', selected, onSelect, onMove,
   const focusCell = cells[cursor] && !occupied.has(cursor) ? cursor : firstOpenCell
   const exitRow = board.vehicles.find(({ id }) => id === 'X')?.row ?? -1
   const summary = mode === 'read'
-    ? `${label}, ${board.cols} columns by ${board.rows} rows. ${board.vehicles.map(vehicleLabel).join('. ')}.${exitRow >= 0 ? ` Exit on the right of row ${String.fromCharCode(65 + exitRow)}.` : ''}`
+    ? `${label}, ${board.rows} rows by ${board.cols} columns. ${board.vehicles.map(vehicleLabel).join('. ')}.${exitRow >= 0 ? ` Exit on the right of row ${String.fromCharCode(65 + exitRow)}.` : ''}`
     : label
   const dimensions = {
     '--board-cols': board.cols,

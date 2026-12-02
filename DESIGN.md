@@ -74,7 +74,7 @@ Manrope provides the headings, instructions, and controls. Grid coordinates, veh
 
 ## Layout
 
-The workbench is capped at 1,008px. Desktop play pairs a large board with a compact controls panel. Below 760px the board stacks above its controls. Search pairs two equal lanes on larger screens and switches to a single visible lane at 740px and below.
+The workbench is capped at 1,008px. Desktop play pairs a large board with a compact controls panel. Below 760px the board stacks above its controls. Search arranges its four lanes in a two-column grid on larger screens and switches to a single visible lane at 740px and below.
 
 ## Elevation & Depth
 
@@ -88,7 +88,7 @@ Rounded rectangles define the tray, pieces, panels, and controls. Cells stay squ
 
 - Primary and secondary buttons use forest and pale sage. Quiet buttons use ivory and a fine border.
 - Fields use a light fill, dark labels, and a clear focus outline. Invalid edits report the problem beside the controls or board.
-- Board pieces keep their IDs in every view. Selection and replay add a solid outline. A* uses a dark dashed outline and names the blockers.
+- Board pieces keep their IDs in every view. Selection and replay add a solid outline. The informed searches use a dark dashed outline and name the blockers.
 - A replay slide moves one piece along its lane. Reduced motion removes the transition.
 
 ## Do's and Don'ts

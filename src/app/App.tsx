@@ -194,7 +194,7 @@ export function App() {
           <span className="brand-mark"><Icon name="car" size={23} /></span>
           <span className="brand-copy">Rush Hour<span> Lab</span></span>
         </button>
-        <div className="header-actions"><span className="course-label">CS246/346 <span aria-hidden="true">/</span> Symbolic AI</span></div>
+        <div className="header-actions"><span className="course-label">CS246/346 <span aria-hidden="true">/</span> Artificial Intelligence</span></div>
       </header>
 
       <main ref={main} className="site-main" id="main-content">{screen()}</main>

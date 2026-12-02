@@ -49,13 +49,13 @@ export function Replay({ board, moves, algorithm, weight, onBack }: ReplayProps)
           </label>
           <div className="replay-actions" aria-label="Solution playback controls">
             <button className="button button--secondary" type="button" onClick={() => seek(index - 1)} disabled={index === 0}>
-              <Icon name="previous" size={17} /> Previous
+              <Icon name="previous" size={17} /> Previous move
             </button>
             <button className="button button--primary" type="button" onClick={toggle} disabled={total === 0}>
               <Icon name={playing ? 'pause' : 'play'} size={17} /> {playing ? 'Pause' : atEnd ? 'Replay' : 'Play'}
             </button>
             <button className="button button--secondary" type="button" onClick={() => seek(index + 1)} disabled={atEnd}>
-              <Icon name="next" size={17} /> Next step
+              <Icon name="next" size={17} /> Next move
             </button>
           </div>
           <div className="replay-settings">

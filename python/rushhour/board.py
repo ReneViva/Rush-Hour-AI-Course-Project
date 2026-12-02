@@ -60,13 +60,13 @@ class Board:
             axis, length = entry.get("axis"), entry.get("length")
             row, col = entry.get("row"), entry.get("col")
             if not isinstance(identifier, str) or not identifier or identifier in ids:
-                raise ValueError("Vehicle IDs must be nonempty and unique.")
+                raise ValueError("Vehicle IDs must be non-empty and unique.")
             if axis not in ("H", "V"):
-                raise ValueError(f"Vehicle {identifier} must have a horizontal or vertical axis.")
+                raise ValueError(f"Vehicle {identifier} must have a horizontal or vertical orientation.")
             if type(length) is not int or not MIN_LENGTH <= length <= MAX_LENGTH:
-                raise ValueError(f"Vehicle {identifier} must have length 2, 3, or 4.")
+                raise ValueError(f"Vehicle {identifier} must be 2 to 4 cells long.")
             if identifier == TARGET_ID and axis != "H":
-                raise ValueError("The target vehicle X must be horizontal.")
+                raise ValueError("The target car X must be horizontal.")
             if type(row) is not int or type(col) is not int:
                 raise ValueError(f"Vehicle {identifier} must use integer coordinates.")
 
@@ -85,7 +85,7 @@ class Board:
             masks.append(vehicle_masks)
 
         if TARGET_ID not in ids:
-            raise ValueError("Place a horizontal target vehicle X before searching.")
+            raise ValueError("Place a horizontal target car X before searching.")
         order = tuple(sorted(range(len(vehicles)), key=lambda index: vehicles[index].id))
         target_index = next(index for index in order if vehicles[index].id == TARGET_ID)
         return cls(rows, cols, tuple(vehicles), bytes(anchors), tuple(masks), order, target_index)

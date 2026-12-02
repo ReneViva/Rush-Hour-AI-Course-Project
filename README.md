@@ -37,8 +37,8 @@ A slide of any legal distance is **one move**. Pieces stay in their own lane and
 
 Here g is the number of moves made so far and h estimates the moves left. Two heuristics are available for the informed searches:
 
-- **Blocking cars:** 1 for X's final slide plus 1 for each distinct vehicle in X's exit lane, and 0 at the goal.
-- **Blocking chain:** blocking cars, plus the fewest other vehicles that must move so every blocker can leave the lane. Each blocker uses its cheaper escape (up or down), and a vehicle that blocks several escapes is counted once.
+- **Blocking cars:** 1 for X's final slide plus 1 for each distinct vehicle between X and the exit, and 0 at the goal.
+- **Blocking chain:** blocking cars, plus the fewest other vehicles that must move so every blocker can get out of X's way. Each blocker uses its cheaper escape (up or down), and a vehicle that blocks several escapes is counted once.
 
 Both heuristics count distinct vehicles that must each move at least once, so neither can overestimate. The tests confirm this against exact distances on every reachable position of every preset (82,579 positions); both heuristics are also consistent there.
 
@@ -55,8 +55,8 @@ Implementation choices:
 - An **expansion** is a position whose legal moves were generated. It is the main measure of search effort and does not depend on the device.
 - The **frontier** holds discovered positions waiting to be explored. The **peak frontier** measures memory.
 - **Search time** counts solver work only. It excludes pauses, animation and runtime startup.
-- **Solution length** is compared with the shortest solution, which BFS and A\* always find. **Extra moves** and **shortest found** show what Weighted A\* and Greedy give up for speed.
-- A time or state limit (8 seconds or 100,000 positions per search) means the search stopped without deciding whether a solution exists.
+- **Solution length** is compared with the shortest solution, which BFS and A\* always find. **Extra moves** and **Shortest found** show what Weighted A\* and Greedy give up for speed.
+- A time or position limit (8 seconds or 100,000 positions per search) means the search stopped without deciding whether a solution exists.
 
 **Search** shows the positions each algorithm considers, step by step, as boards or as search trees. **Replay** shows the actual solution moves. After a comparison finishes, the results table explains the differences in plain language.
 

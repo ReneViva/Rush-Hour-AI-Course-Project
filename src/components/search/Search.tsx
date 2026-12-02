@@ -28,7 +28,7 @@ export function Search({ solver, onBack, onReplay }: SearchProps) {
   const replayEnabled = status === 'ready' && (paused || searchState === 'complete');
   const visibleLane = expandedLane ?? visibleOnPhone;
   const summary = searchState === 'complete' ? 'Comparison complete'
-    : finishing ? 'Finding every result…'
+    : finishing ? 'Finishing every search…'
       : playing ? 'Playing search steps'
         : paused ? 'Search paused'
           : searchState === 'starting' ? 'Preparing search…' : 'Search canceled';
@@ -108,7 +108,7 @@ export function Search({ solver, onBack, onReplay }: SearchProps) {
           <summary>How to read the comparison</summary>
           <p><strong>Expanded</strong> counts positions whose legal moves were generated: the main measure of search effort. The <strong>frontier</strong> holds discovered positions still waiting to be explored; its <strong>peak</strong> measures memory. <strong>Search time</strong> counts solver work only and varies by device.</p>
           <p><strong>g</strong> is the number of moves from the start and <strong>h</strong> estimates the moves left. BFS ignores h. A* ranks positions by g + h, Weighted A* by g + w·h, and Greedy by h alone. A larger w trusts the estimate more: the search usually expands fewer positions, but its solution can be longer.</p>
-          <p>Both heuristics never overestimate, so BFS and A* always find a shortest solution. Weighted A* is guaranteed to stay within w times the shortest; Greedy has no guarantee. Every slide counts as one move, whatever its distance.</p>
+          <p>Neither heuristic overestimates, so A* finds a shortest solution, as BFS does. Weighted A* is guaranteed to stay within w times the shortest; Greedy has no guarantee. Every slide counts as one move, whatever its distance.</p>
         </details>
       </>}
     </section>

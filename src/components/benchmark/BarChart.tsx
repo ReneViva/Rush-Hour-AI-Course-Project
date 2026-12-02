@@ -39,7 +39,7 @@ export function BarChart({ title, description, groups, series, value, logScale =
   return (
     <figure className="bar-chart">
       <figcaption><strong>{title}</strong> <span>{description}</span></figcaption>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${title}. ${description} Exact values are in the table.`}>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${title}. ${description} Mean values per tier are in the results table.`}>
         {ticks.map((tick) => {
           const y = top + plotHeight - scale(tick);
           return <g key={tick} className="bar-chart-grid">

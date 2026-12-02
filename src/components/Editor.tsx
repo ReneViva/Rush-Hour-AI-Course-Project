@@ -89,14 +89,14 @@ export function Editor({ board, selected, onSelect, onChange, error, onUndo, can
           <NumberField label="Length" value={placement.length} values={lengths} format={(length) => `${length} cells`}
             onValue={(length) => onPlacementChange({ ...placement, length })} />
         </div>
-        <p className="field-hint" role="status">{hasEmptyCell ? 'Choose an empty cell for the vehicle’s top or left end.' : 'Make room by resizing the board or removing a vehicle.'}</p>
+        <p className="field-hint" role="status">{hasEmptyCell ? 'Select an empty cell for the vehicle’s top or left end.' : 'Make room by resizing the board or removing a vehicle.'}</p>
         <button type="button" className="button button--quiet placement-jump" disabled={!hasEmptyCell} onClick={onChooseCell}>Choose a cell</button>
       </div> : <div className="editor-vehicle">
         <div className="editor-field">
           <label htmlFor={vehicleSelectId}>Selected vehicle</label>
           <select id={vehicleSelectId} value={vehicle?.id ?? ''} onChange={(event) => onSelect(event.target.value)}>
             <option value="" disabled>Choose a vehicle</option>
-            {board.vehicles.map(({ id }) => <option key={id} value={id}>{id === 'X' ? 'X · Target vehicle' : `${id} · Vehicle`}</option>)}
+            {board.vehicles.map(({ id }) => <option key={id} value={id}>{id === 'X' ? 'X · Target car' : `${id} · Vehicle`}</option>)}
           </select>
         </div>
 

@@ -10,7 +10,7 @@ from itertools import product
 
 
 def blockers(board, anchors):
-    """1 for X's final slide plus 1 per distinct vehicle in X's exit lane; 0 at the goal."""
+    """1 for X's final slide plus 1 per distinct vehicle between X and the exit; 0 at the goal."""
     if board.at_goal(anchors):
         return 0
     return 1 + len(board.blocker_indices(anchors))

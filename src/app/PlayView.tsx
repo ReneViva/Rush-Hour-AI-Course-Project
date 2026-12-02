@@ -6,6 +6,10 @@ import type { Difficulty, Preset } from '../solver/protocol';
 
 const levels: Difficulty[] = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
 
+function pluralMoves(count: number) {
+  return `${count} ${count === 1 ? 'move' : 'moves'}`;
+}
+
 export type RandomForm = {
   seed: string;
   pending: boolean;
@@ -41,7 +45,7 @@ export function PlayView(props: PlayViewProps) {
   const piece = board.vehicles.find(({ id }) => id === selected);
   const moves = selected && !solved ? legalMoves(board, selected) : [];
   const boardName = preset?.name ?? 'Custom board';
-  const movesText = `${moveCount} ${moveCount === 1 ? 'move' : 'moves'}`;
+  const movesText = pluralMoves(moveCount);
 
   return (
     <>
@@ -101,13 +105,13 @@ export function PlayView(props: PlayViewProps) {
                 <option value="" disabled>{boardName}</option>
                 {levels.map((level) => <optgroup label={level} key={level}>
                   {presets.filter(({ difficulty }) => difficulty === level).map((entry) =>
-                    <option value={entry.id} key={entry.id}>{entry.name} · {entry.optimalMoves} moves</option>)}
+                    <option value={entry.id} key={entry.id}>{entry.name} · {pluralMoves(entry.optimalMoves)}</option>)}
                 </optgroup>)}
               </select>
             </div>
             {preset && <div className="preset-caption">
               <span className="chip">{preset.difficulty}</span>
-              <span>{preset.optimalMoves} moves minimum{preset.seed !== undefined ? ` · Seed ${preset.seed}` : ''}</span>
+              <span>{pluralMoves(preset.optimalMoves)} minimum{preset.seed !== undefined ? ` · Seed ${preset.seed}` : ''}</span>
             </div>}
             <form className="random-form" onSubmit={random.onSubmit}>
               <button type="submit" className="button button--quiet" disabled={random.pending || solverStatus !== 'ready'}>
@@ -120,7 +124,7 @@ export function PlayView(props: PlayViewProps) {
               </label>
             </form>
             {random.error && <p className="status status--error" role="status">{random.error}</p>}
-            {solverStatus === 'error' && <button type="button" className="button button--quiet" onClick={props.onRetrySolver}>Retry puzzle engine</button>}
+            {solverStatus === 'error' && <button type="button" className="button button--quiet" onClick={props.onRetrySolver}>Retry solver</button>}
             {piece && !solved && (
               <div className="selection-tools">
                 <h3>{piece.id === 'X' ? 'Target car X selected' : `Vehicle ${piece.id} selected`}</h3>

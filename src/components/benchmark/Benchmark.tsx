@@ -99,7 +99,7 @@ export function Benchmark({ solver, presets, onBack }: { solver: Solver; presets
           : solver.status === 'error' ? `The solver could not run. ${solver.error ?? ''}`
             : running ? `Solving puzzle ${run.done + 1} of ${presets.length}…`
               : run.phase === 'done' ? `Finished ${presets.length} puzzles × ${ALGORITHMS.length} algorithms with ${heuristicInfo[ranWith.heuristic].name.toLowerCase()} and w = ${ranWith.weight}.`
-                : run.phase === 'canceled' ? `Canceled after ${run.done} puzzles.`
+                : run.phase === 'canceled' ? `Canceled after ${run.done} ${run.done === 1 ? 'puzzle' : 'puzzles'}.`
                   : run.phase === 'error' ? `The benchmark stopped: ${run.error}`
                     : 'Choose a heuristic and weight, then run the benchmark.'}
       </p>
@@ -160,7 +160,7 @@ export function Benchmark({ solver, presets, onBack }: { solver: Solver; presets
         </div>
         <details className="search-guide" open>
           <summary>How this benchmark is fair</summary>
-          <p>Every algorithm solves the same {presets.length} puzzles with the same move model (one slide of any distance is one move), the same limits (100,000 positions or 8 seconds of solver time), and the same heuristic. Times count solver work only. For repeated timings, run <code>npm run benchmark</code>, which reports the median of several runs after a warm-up.</p>
+          <p>Every algorithm solves the same {presets.length} puzzles with the same move model (one slide of any distance is one move), the same limits (100,000 positions or 8 seconds of solver time), and the same heuristic for the informed searches. Times count solver work only and come from one run in this browser. For steadier timings, run <code>npm run benchmark</code>, which reports the median of three runs after a warm-up.</p>
           <p>Shortest solution lengths come from BFS and are stored with each puzzle, so “Shortest found” and “Extra moves” compare every algorithm against the true optimum.</p>
         </details>
       </>}

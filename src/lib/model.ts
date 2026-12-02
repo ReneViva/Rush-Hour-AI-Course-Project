@@ -41,7 +41,7 @@ export function validateBoard(board: Board): string | null {
   for (const piece of board.vehicles) {
     if (typeof piece.id !== 'string' || !piece.id || ids.has(piece.id)) return 'Each vehicle needs a unique ID.';
     ids.add(piece.id);
-    if (piece.axis !== 'H' && piece.axis !== 'V') return `Vehicle ${piece.id} needs a horizontal or vertical direction.`;
+    if (piece.axis !== 'H' && piece.axis !== 'V') return `Vehicle ${piece.id} needs a horizontal or vertical orientation.`;
     if (piece.id === TARGET_ID && piece.axis !== 'H') return 'The target car must be horizontal.';
     if (!Number.isInteger(piece.length) || piece.length < MIN_LENGTH || piece.length > MAX_LENGTH) {
       return `Vehicle ${piece.id} must be 2 to 4 cells long.`;

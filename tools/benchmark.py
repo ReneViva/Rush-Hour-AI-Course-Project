@@ -3,7 +3,7 @@
 Outputs (in --out, default docs/results/):
   benchmark.csv        one row per puzzle and configuration
   summary.md           per-tier tables with mean/min/max and success rates
-  expanded_by_tier.svg chart of mean expanded states per tier (log scale)
+  expanded_by_tier.svg chart of mean expanded positions per tier (log scale)
   weight_tradeoff.svg  chart of Weighted A* speed vs solution quality
 
 Fairness: every configuration solves the same boards with the same move model,
@@ -26,7 +26,7 @@ from rushhour import Board, SearchEngine  # noqa: E402
 
 TIERS = ("Beginner", "Intermediate", "Advanced", "Expert")
 WEIGHTS = (1.5, 2.0, 3.0, 5.0)
-HEURISTIC_NAMES = {"blockers": "blockers", "blocking_chain": "blocking chain"}
+HEURISTIC_NAMES = {"blockers": "blocking cars", "blocking_chain": "blocking chain"}
 FIELDS = ("puzzle", "difficulty", "algorithm", "heuristic", "weight", "status", "optimal_moves",
           "solution_moves", "extra_moves", "expanded", "discovered", "peak_frontier", "median_runtime_ms")
 
@@ -41,7 +41,7 @@ def configurations():
 
 
 def label(algorithm, heuristic, weight):
-    name = f"Weighted A* (w={weight:g})" if algorithm == "wastar" else \
+    name = f"Weighted A* (w = {weight:g})" if algorithm == "wastar" else \
         {"bfs": "BFS", "astar": "A*", "greedy": "Greedy"}[algorithm]
     return name if heuristic is None else f"{name}, {HEURISTIC_NAMES[heuristic]}"
 
@@ -96,8 +96,8 @@ def summary_table(rows, tiers):
     for row in rows:
         if row["difficulty"] in tiers:
             groups[key(row)].append(row)
-    lines = ["| Configuration | Solved | Optimal | Extra moves (mean / max) | Expanded (mean / min / max)"
-             " | Peak frontier (mean) | Runtime ms (mean / max) |",
+    lines = ["| Configuration | Solved | Shortest found | Extra moves (mean / max) | Expanded (mean / min / max)"
+             " | Peak frontier (mean) | Search time ms (mean / max) |",
              "|---|---|---|---|---|---|---|"]
     for config in configurations():
         group = groups[config]
@@ -117,9 +117,9 @@ def summary_table(rows, tiers):
 
 def write_summary(rows, path, repeats):
     parts = ["# Benchmark summary", "",
-             f"32 BFS-certified 6x6 presets (8 per tier). Runtime is the median of {repeats} runs after a "
+             f"32 BFS-certified 6×6 presets (8 per tier). Runtime is the median of {repeats} runs after a "
              "warm-up, solver work only. Same boards, move model and limits for every configuration. "
-             "\"Optimal\" is the share of puzzles solved in the fewest possible moves.", "",
+             "\"Shortest found\" is the share of puzzles solved in the fewest possible moves.", "",
              "## All puzzles", "", summary_table(rows, TIERS)]
     for tier in TIERS:
         parts += ["", f"## {tier}", "", summary_table(rows, (tier,))]
@@ -187,7 +187,7 @@ def svg_bar_chart(path, title, groups, series, value, unit):
 
 
 def svg_tradeoff(path, title, curves):
-    """Speed vs quality: x = total extra moves over optimal, y = total expanded states; one line per heuristic."""
+    """Speed vs quality: x = total extra moves over optimal, y = total expanded positions; one line per heuristic."""
     width, height, left, bottom, top, right = 760, 420, 80, 60, 46, 30
     plot_w, plot_h = width - left - right, height - top - bottom
     points = [point for _, curve in curves for point in curve]
@@ -212,7 +212,7 @@ def svg_tradeoff(path, title, curves):
     out.append(f'<text x="{left + plot_w / 2}" y="{height - 14}" text-anchor="middle" fill="#20352c">'
                f'Extra moves over the shortest solutions (total, 32 puzzles): lower is better</text>')
     out.append(f'<text transform="translate(18 {top + plot_h / 2}) rotate(-90)" text-anchor="middle" '
-               f'fill="#20352c">Expanded states (total): lower is faster</text>')
+               f'fill="#20352c">Expanded positions (total): lower is faster</text>')
     styles = {"blockers": ("#244c39", ""), "blocking_chain": ("#a86f12", "6 4")}
     for name, curve in curves:
         stroke, dash = styles[name]
@@ -220,7 +220,7 @@ def svg_tradeoff(path, title, curves):
         out.append(f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="2" stroke-dasharray="{dash}"/>')
         for text, x, y in curve:
             out.append(f'<circle cx="{sx(x):.1f}" cy="{sy(y):.1f}" r="4.5" fill="{stroke}"><title>{text}, '
-                       f'{HEURISTIC_NAMES[name]}: {y:,} expanded, {x} extra moves</title></circle>')
+                       f'{HEURISTIC_NAMES[name]}: {y:,} expanded positions, {x} extra moves</title></circle>')
             out.append(f'<text x="{sx(x) + 7:.1f}" y="{sy(y) - 7:.1f}" fill="{stroke}" font-size="11" '
                        f'font-weight="700">{text}</text>')
     lx = left + plot_w - 230
@@ -241,9 +241,9 @@ def write_charts(rows, out):
     configs = (("bfs", None, None), ("astar", "blockers", None), ("astar", "blocking_chain", None),
                ("wastar", "blockers", 2.0), ("greedy", "blockers", None))
     series = [label(*config) for config in configs]
-    svg_bar_chart(out / "expanded_by_tier.svg", "Mean expanded states per puzzle, by difficulty (log scale)",
+    svg_bar_chart(out / "expanded_by_tier.svg", "Mean expanded positions per puzzle, by difficulty (log scale)",
                   TIERS, series, lambda group, name: statistics.fmean(r["expanded"] for r in by[(group, name)]),
-                  "states")
+                  "positions")
     totals = defaultdict(lambda: [0, 0])
     for row in rows:
         totals[key(row)][0] += row["expanded"]

@@ -8,7 +8,7 @@ the interface can animate several searches side by side.
 Guarantees with an admissible heuristic h and unit move costs:
   * BFS and A* return an optimal (fewest-moves) solution.
   * Weighted A* with weight w returns a solution of at most w x optimal moves.
-  * Greedy best-first returns some solution, with no bound on its length.
+  * Greedy best-first returns a solution if one exists within the limits, with no bound on its length.
 """
 
 import heapq

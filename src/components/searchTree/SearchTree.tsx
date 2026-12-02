@@ -200,7 +200,7 @@ export function SearchTree({ algorithm, weight, board, trace }: {
         <div className="search-tree-path">
           <p><strong>{active.status === 'goal' ? 'Path to the goal' : 'Path to the current position'}</strong> <span>#{trace.activeId} · {moveCount(active.depth)}</span></p>
           <ol role="list" className="search-tree-crumbs" aria-label="Moves from the starting position">
-            {trace.omittedAncestors > 0 && <li className="search-tree-omitted">{trace.omittedAncestors} earlier steps</li>}
+            {trace.omittedAncestors > 0 && <li className="search-tree-omitted">{trace.omittedAncestors} earlier {trace.omittedAncestors === 1 ? 'move' : 'moves'}</li>}
             {trace.activePath.map((node) => (
               <li key={node.id} aria-current={node.id === trace.activeId ? 'step' : undefined}>{moveLabel(node.move, axes)}</li>
             ))}
@@ -238,7 +238,7 @@ export function SearchTree({ algorithm, weight, board, trace }: {
               {inspectedNode.h === null ? <><dt>Depth</dt><dd>{moveCount(inspectedNode.depth)}</dd></> : <>
                 <dt>g</dt><dd>{moveCount(inspectedNode.depth)} from Start</dd>
                 <dt>h</dt><dd>{moveCount(inspectedNode.h)} estimated left</dd>
-                <dt>{algorithm === 'greedy' ? 'Priority' : 'f'}</dt>
+                <dt>{algorithm === 'greedy' ? 'priority' : 'f'}</dt>
                 <dd>{scoreFormula(algorithm, weight, inspectedNode.depth, inspectedNode.h)} = {inspectedNode.f}</dd>
               </>}
             </dl>

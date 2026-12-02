@@ -30,7 +30,7 @@ export function EditView({ editor, draft, onDone, onCancel, onChooseCell }: Edit
             onRelocate={editor.relocate} />
           <div className="board-footer">
             <p role="status" className={boardError ? 'status status--error' : 'help-note'}>
-              {boardError ?? (editor.placement ? 'Select an empty grid cell to place the vehicle.' : 'Drag a piece or select it to adjust its position and direction.')}
+              {boardError ?? (editor.placement ? 'Select an empty cell to place the vehicle.' : 'Drag a vehicle or select it to adjust its position and orientation.')}
             </p>
           </div>
         </section>

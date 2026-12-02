@@ -49,7 +49,7 @@ test('plays with pointer and keyboard; edits and validates a custom board', asyn
   await expect(page.locator('.move-counter')).toHaveText('0 moves');
 
   await page.getByLabel('Puzzle library').selectOption('beginner-02');
-  const target = page.getByRole('button', { name: /^Target vehicle X,/ });
+  const target = page.getByRole('button', { name: /^Target car X,/ });
   await target.focus();
   await target.press('Enter');
   const longest = page.getByRole('button', { name: 'Right 4', exact: true });
@@ -147,7 +147,7 @@ test('uses the offline static bundle in a subdirectory and replays the real Pyth
   await page.getByRole('button', { name: 'Replay A* solution' }).click();
   const timeline = page.getByRole('slider', { name: 'Solution timeline' });
   await expect(page.getByRole('heading', { name: 'Move 0 of 4' })).toBeVisible();
-  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByRole('button', { name: 'Next move' }).click();
   await expect(timeline).toHaveValue('1');
   await expect(page.locator('.replay-description')).toContainText(/moved (up|down|left|right)/);
   await page.screenshot({ path: testInfo.outputPath('paused-replay.png'), fullPage: true, animations: 'disabled' });
@@ -156,13 +156,13 @@ test('uses the offline static bundle in a subdirectory and replays the real Pyth
   await timeline.press('End');
   await expect(timeline).toHaveValue('4');
   await expect(page.getByText('At the exit', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Next step' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Next move' })).toBeDisabled();
   await checkA11y(page);
   await page.screenshot({ path: testInfo.outputPath('completion.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: 'Back to comparison' }).click();
   await page.getByRole('button', { name: 'Back to puzzle' }).click();
   await expect(page.locator('.move-counter')).toHaveText('0 moves');
-  await expect(page.getByRole('button', { name: /^Target vehicle X,/ })).toHaveAccessibleName(/row C, column 1/);
+  await expect(page.getByRole('button', { name: /^Target car X,/ })).toHaveAccessibleName(/row C, column 1/);
 
   await page.getByRole('spinbutton', { name: /Seed/ }).fill('246346');
   await page.getByRole('button', { name: 'Random 6×6' }).click();
@@ -192,7 +192,7 @@ test('shows and independently inspects real BFS and A* branches at the same sear
   await expect(astar.getByRole('button', { name: /^#4\b.*F down 2\b/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Boards', exact: true }).click();
-  await expect(page.getByRole('img', { name: /^A\* current search state/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /^A\* current position/ })).toBeVisible();
   await expect(page.getByTestId('astar-expanded')).toHaveText('1');
   await page.getByRole('button', { name: 'Search trees' }).click();
   await next.click();
@@ -342,7 +342,7 @@ test.describe('touch and reduced motion', () => {
     await openSite(page);
     await page.screenshot({ path: testInfo.outputPath('mobile-play.png'), fullPage: true, animations: 'disabled' });
     await page.getByLabel('Puzzle library').selectOption('beginner-02');
-    await page.getByRole('button', { name: /^Target vehicle X,/ }).tap();
+    await page.getByRole('button', { name: /^Target car X,/ }).tap();
     await page.getByRole('button', { name: 'Right 4', exact: true }).tap();
     await expect(page.getByRole('status')).toContainText('You made it out');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
@@ -407,8 +407,8 @@ test('weighted A* and greedy trade solution length for less search, and settings
   await openSite(page);
   await page.getByLabel('Puzzle library').selectOption('expert-01');
   await openSearch(page);
-  await expect(page.getByRole('article', { name: 'Weighted A* (w = 2)', exact: true })).toBeVisible();
-  await expect(page.getByRole('article', { name: 'Greedy best-first', exact: true })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Weighted A* search (w = 2)', exact: true })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Greedy best-first search', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Finish search' }).click();
   const results = page.getByRole('region', { name: 'Comparison results' });
   await expect(results.getByText(/BFS and A\* both found the shortest solution: 20 moves/)).toBeVisible();
@@ -423,7 +423,7 @@ test('weighted A* and greedy trade solution length for less search, and settings
   await page.getByLabel('Weight for Weighted A*').selectOption('5');
   await expect(page.getByText('Search paused', { exact: true })).toBeVisible();
   await expect(page.getByTestId('wastar-expanded')).toHaveText('0');
-  await expect(page.getByRole('article', { name: 'Weighted A* (w = 5)', exact: true })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Weighted A* search (w = 5)', exact: true })).toBeVisible();
   await page.getByLabel('Heuristic').selectOption('blocking_chain');
   await page.getByRole('button', { name: 'Finish search' }).click();
   await expect(page.getByTestId('score-astar')).toContainText('Shortest');

@@ -57,7 +57,7 @@ export function Lane({ algorithm, frame, onReplay, replayEnabled, visibleOnPhone
       </div>
       {view === 'boards' ? (
         <div className="search-board-wrap">
-          <Board board={frame.board} label={`${short} current search state`} mode="read" blockers={frame.blockers} animate={false} />
+          <Board board={frame.board} label={`${short} current position`} mode="read" blockers={frame.blockers} animate={false} />
         </div>
       ) : <SearchTree algorithm={algorithm} weight={frame.weight} board={frame.board} trace={frame.tree} />}
       <dl className="search-metrics">
@@ -65,7 +65,7 @@ export function Lane({ algorithm, frame, onReplay, replayEnabled, visibleOnPhone
           <div key={label}><dt>{label}</dt><dd data-testid={label === 'Expanded' ? `${algorithm}-expanded` : undefined}>{value}</dd></div>
         ))}
       </dl>
-      <div className="search-costs" aria-label={`${short} current state costs`}>
+      <div className="search-costs" aria-label={`${short} current position costs`}>
         <span><b>g</b> {frame.g ?? '—'} <span>moves so far</span></span>
         {informed && <>
           <span><b>h</b> {frame.h ?? '—'} <span>estimated moves left</span></span>
