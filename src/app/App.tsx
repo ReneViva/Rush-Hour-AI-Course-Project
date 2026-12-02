@@ -1,14 +1,14 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Board as PuzzleBoard } from './components/Board';
-import { Editor } from './components/Editor';
-import { Icon } from './components/Icons';
-import { Replay } from './components/Replay';
-import { Search } from './components/Search';
-import allPresets from './data/presets.json';
-import { applyMove, describeMove, isSolved, legalMoves, type Board, type Move } from './model';
-import type { Algorithm, Difficulty, Preset } from './protocol';
-import { usePuzzleEditor } from './usePuzzleEditor';
-import { useSolverWorker } from './useSolverWorker';
+import { Board as PuzzleBoard } from '../components/Board';
+import { Editor } from '../components/Editor';
+import { Icon } from '../components/Icons';
+import { Replay } from '../components/Replay';
+import { Search } from '../components/search/Search';
+import allPresets from '../data/presets.json';
+import { applyMove, describeMove, isSolved, legalMoves, type Board, type Move } from '../lib/model';
+import type { Algorithm, Difficulty, Preset } from '../solver/protocol';
+import { usePuzzleEditor } from '../hooks/usePuzzleEditor';
+import { useSolverWorker } from '../hooks/useSolverWorker';
 
 const presets = allPresets as Preset[];
 const firstPuzzle = presets[0];

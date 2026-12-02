@@ -1,4 +1,4 @@
-import type { SearchTrace, TreeNode } from './protocol';
+import type { SearchTrace, TreeNode } from '../solver/protocol';
 
 export const CARD_WIDTH = 126;
 export const CARD_HEIGHT = 78;

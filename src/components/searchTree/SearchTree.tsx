@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Axis, Board as Puzzle, Move } from '../model';
-import type { Algorithm, SearchTrace, TreeNode } from '../protocol';
-import { CARD_HEIGHT, CARD_WIDTH, layoutSearchTree } from '../searchTreeLayout';
-import { useSearchTreeCamera } from '../useSearchTreeCamera';
-import { Board } from './Board';
-import { Icon } from './Icons';
-import '../search-tree.css';
+import type { Axis, Board as Puzzle, Move } from '../../lib/model';
+import type { Algorithm, SearchTrace, TreeNode } from '../../solver/protocol';
+import { CARD_HEIGHT, CARD_WIDTH, layoutSearchTree } from '../../lib/searchTreeLayout';
+import { useSearchTreeCamera } from '../../hooks/useSearchTreeCamera';
+import { Board } from '../Board';
+import { Icon } from '../Icons';
+import '../../styles/search-tree.css';
 
 const statusNames: Record<TreeNode['status'], string> = {
   frontier: 'Frontier',

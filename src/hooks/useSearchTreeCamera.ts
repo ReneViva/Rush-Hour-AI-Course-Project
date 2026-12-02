@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { CARD_HEIGHT, CARD_WIDTH } from './searchTreeLayout';
+import { CARD_HEIGHT, CARD_WIDTH } from '../lib/searchTreeLayout';
 
 type Point = { x: number; y: number };
 type Size = { width: number; height: number };

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { SearchTrace, TreeNode } from '../src/protocol.ts';
-import { CARD_HEIGHT, CARD_WIDTH, layoutSearchTree } from '../src/searchTreeLayout.ts';
+import type { SearchTrace, TreeNode } from '../src/solver/protocol.ts';
+import { CARD_HEIGHT, CARD_WIDTH, layoutSearchTree } from '../src/lib/searchTreeLayout.ts';
 
 function node(id: number, parentId: number | null, depth: number): TreeNode {
   const value = { id, parentId, depth, move: null, h: null, status: 'frontier' as const, anchors: [] };

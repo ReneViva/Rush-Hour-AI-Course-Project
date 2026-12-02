@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
-import { MAX_LENGTH, MAX_SIZE, MIN_LENGTH, MIN_SIZE, type Board, type Vehicle } from '../model'
-import type { EditError } from '../usePuzzleEditor'
+import { MAX_LENGTH, MAX_SIZE, MIN_LENGTH, MIN_SIZE, type Board, type Vehicle } from '../lib/model'
+import type { EditError } from '../hooks/usePuzzleEditor'
 import { Icon } from './Icons'
 
 type Placement = Pick<Vehicle, 'axis' | 'length'>

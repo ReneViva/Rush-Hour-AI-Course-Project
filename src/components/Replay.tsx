@@ -1,9 +1,9 @@
-import { describeMove, isSolved, type Board as PuzzleBoard, type Move } from '../model';
-import type { Algorithm } from '../protocol';
-import { useSolutionPlayback } from '../useSolutionPlayback';
+import { describeMove, isSolved, type Board as PuzzleBoard, type Move } from '../lib/model';
+import type { Algorithm } from '../solver/protocol';
+import { useSolutionPlayback } from '../hooks/useSolutionPlayback';
 import { Board } from './Board';
 import { Icon } from './Icons';
-import '../search.css';
+import '../styles/search.css';
 
 type ReplayProps = {
   board: PuzzleBoard;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { applyMove, isSolved, validateBoard, type Board, type Move } from '../src/model.ts';
+import { applyMove, isSolved, validateBoard, type Board, type Move } from '../src/lib/model.ts';
 
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/boards.json', import.meta.url), 'utf8')) as {
   boards: { name: string; board: Board; valid: boolean; solved?: boolean }[];

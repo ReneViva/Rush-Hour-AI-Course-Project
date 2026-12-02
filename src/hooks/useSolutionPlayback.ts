@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { applyMove, type Board, type Move } from './model';
+import { applyMove, type Board, type Move } from '../lib/model';
 
 const stepDuration = 700;
 

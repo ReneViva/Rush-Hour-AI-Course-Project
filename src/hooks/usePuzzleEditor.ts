@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { nextVehicleId, validateBoard, type Axis, type Board } from './model';
+import { nextVehicleId, validateBoard, type Axis, type Board } from '../lib/model';
 
 export type Placement = { axis: Axis; length: number };
 export type EditError = { message: string; location: 'size' | 'vehicle' | 'board' };

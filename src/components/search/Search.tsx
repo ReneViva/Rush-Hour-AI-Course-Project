@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import type { Move } from '../model';
-import type { Algorithm, Frame, FramePair } from '../protocol';
-import type { Solver } from '../useSolverWorker';
-import { Board } from './Board';
-import { Icon } from './Icons';
-import { SearchTree } from './SearchTree';
-import '../search.css';
+import type { Move } from '../../lib/model';
+import type { Algorithm, Frame, FramePair } from '../../solver/protocol';
+import type { Solver } from '../../hooks/useSolverWorker';
+import { Board } from '../Board';
+import { Icon } from '../Icons';
+import { SearchTree } from '../searchTree/SearchTree';
+import '../../styles/search.css';
 
 export type SearchAlgorithm = Algorithm;
 type ComparisonView = 'boards' | 'trees';

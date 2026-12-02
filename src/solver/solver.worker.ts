@@ -1,5 +1,4 @@
-import type { WorkerReply, WorkerRequest } from './workerMessages';
-import type { FramePair, Preset } from './protocol';
+import type { FramePair, Preset, WorkerReply, WorkerRequest } from './protocol';
 
 type PyCallable = ((...args: (number | string)[]) => unknown) & { destroy(): void };
 type PythonRuntime = {

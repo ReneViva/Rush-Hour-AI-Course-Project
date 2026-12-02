@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Board } from './model';
-import type { FramePair, Preset } from './protocol';
-import type { WorkerReply, WorkerRequest } from './workerMessages';
+import type { Board } from '../lib/model';
+import type { FramePair, Preset, WorkerReply, WorkerRequest } from '../solver/protocol';
 
 type SearchState = 'idle' | 'starting' | 'paused' | 'playing' | 'finishing' | 'complete';
 type SolverView = {
@@ -54,7 +53,7 @@ class SolverController {
     this.update({ status: 'loading', error: null, frames: null, busy: false,
       searchState: this.board ? 'starting' : 'idle' });
     try {
-      const worker = new Worker(new URL('./solver.worker.ts', import.meta.url), { type: 'module' });
+      const worker = new Worker(new URL('../solver/solver.worker.ts', import.meta.url), { type: 'module' });
       this.worker = worker;
       worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
         if (this.worker === worker) this.receive(data);

@@ -1,4 +1,4 @@
-import type { Board, Move } from './model';
+import type { Board, Move } from '../lib/model';
 
 export type Difficulty = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
 export type Preset = { id: string; name: string; difficulty: Difficulty; optimalMoves: number; board: Board; seed?: number };
@@ -39,3 +39,16 @@ export type Frame = {
 };
 
 export type FramePair = { bfs: Frame; astar: Frame };
+
+export type WorkerRequest =
+  | { type: 'init'; baseUrl: string }
+  | { type: 'start'; id: number; board: Board }
+  | { type: 'advance'; id: number; rounds: number }
+  | { type: 'reset' }
+  | { type: 'random'; id: number; seed: number };
+
+export type WorkerReply =
+  | { type: 'ready' }
+  | { type: 'frames'; id: number; frames: FramePair }
+  | { type: 'preset'; id: number; preset: Preset | null }
+  | { type: 'error'; id?: number; message: string };

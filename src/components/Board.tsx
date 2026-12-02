@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
-import { cellOf, legalMoves, validateBoard } from '../model'
-import type { Board as Puzzle, Move, Vehicle } from '../model'
+import { cellOf, legalMoves, validateBoard } from '../lib/model'
+import type { Board as Puzzle, Move, Vehicle } from '../lib/model'
 import { Icon } from './Icons'
 
 type Mode = 'play' | 'edit' | 'read'
