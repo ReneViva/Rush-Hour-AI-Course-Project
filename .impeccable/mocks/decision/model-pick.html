@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lane Paint · Rush Hour Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&family=Overpass+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--asphalt:#2a2c2f;--asphalt-2:#34373b;--paint:#f2c230;--white:#f4f4f0;--sign:#0f6b43;--concrete:#d9dbd6;--red:#e3483a;--muted:#a5a9ad}
+*{box-sizing:border-box;margin:0}
+body{width:1440px;height:900px;overflow:hidden;background:#1d1f22;color:var(--white);font:15px/1.5 'Overpass',sans-serif}
+header{height:64px;display:flex;align-items:center;gap:36px;padding:0 48px;background:#141517;border-bottom:4px solid var(--paint)}
+.brand{font-weight:900;font-size:18px;letter-spacing:.02em;text-transform:uppercase}
+.brand span{color:var(--paint)}
+nav{display:flex;gap:6px}
+nav a{padding:8px 16px;border-radius:4px;color:var(--muted);font-weight:800;text-transform:uppercase;font-size:13px;letter-spacing:.06em}
+nav a.on{background:var(--sign);color:#fff}
+.toggle{margin-left:auto;display:flex;gap:4px;font:700 12px 'Overpass Mono'}
+.toggle span{padding:6px 10px;border:2px solid #3b3e42;border-radius:4px}
+.toggle .on{border-color:var(--paint);color:var(--paint)}
+main{display:grid;grid-template-columns:1fr 420px;gap:40px;padding:36px 48px}
+h1{font-size:44px;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;line-height:1}
+.sub{color:var(--muted);margin:8px 0 22px}
+.lot{position:relative;width:560px;height:560px;background:var(--asphalt);border-radius:6px;box-shadow:inset 0 0 0 3px #45484c}
+.lot::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(90deg,transparent 0 91px,rgba(244,244,240,.35) 91px 93px),repeating-linear-gradient(0deg,transparent 0 91px,rgba(244,244,240,.18) 91px 93px)}
+.lane{position:absolute;left:0;right:0;top:186px;height:93px;background:repeating-linear-gradient(90deg,var(--paint) 0 30px,transparent 30px 52px) center/100% 4px no-repeat}
+.car{position:absolute;border-radius:12px;background:#5b6066;display:grid;place-items:center;font:700 20px 'Overpass Mono';box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.15)}
+.car.x{background:var(--red)}
+.car.b{outline:3px dashed var(--paint);outline-offset:3px}
+.exit{position:absolute;right:-30px;top:196px;width:26px;height:74px;background:var(--sign);border-radius:0 6px 6px 0;font:800 10px 'Overpass';writing-mode:vertical-rl;display:grid;place-items:center}
+aside{display:grid;gap:18px;align-content:start;padding-top:80px}
+.sign{background:var(--sign);border-radius:8px;padding:20px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.85),inset 0 0 0 6px var(--sign)}
+.sign h2{font-size:13px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px}
+.btn{height:50px;border-radius:6px;display:grid;place-items:center;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.btn.p{background:var(--paint);color:#141517}
+.btn.s{border:2px solid var(--white);margin-top:10px}
+.plate{background:var(--asphalt-2);border-radius:8px;padding:20px}
+.plate h2{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}
+.select{height:46px;border-radius:6px;border:2px solid #4a4d52;padding:10px 12px;font-weight:600}
+.row{display:flex;justify-content:space-between;margin-top:12px;font:700 13px 'Overpass Mono';color:var(--muted)}
+.row b{color:var(--paint);font-size:20px}
+</style></head><body>
+<header><div class="brand">Rush Hour <span>Lab</span></div><nav><a class="on">Play</a><a>Compare</a><a>Benchmark</a><a>Edit</a></nav><div class="toggle"><span>Concrete</span><span class="on">Asphalt</span></div></header>
+<main>
+  <section>
+    <h1>First Escape</h1>
+    <p class="sub">Slide the red car to the exit. Dashed yellow marks the cars in its lane.</p>
+    <div class="lot">
+      <div class="lane"></div>
+      <div class="car" style="left:6px;top:99px;width:80px;height:173px">D</div>
+      <div class="car" style="left:192px;top:6px;width:173px;height:80px">A</div>
+      <div class="car" style="left:378px;top:6px;width:173px;height:80px">B</div>
+      <div class="car b" style="left:285px;top:99px;width:80px;height:173px">F</div>
+      <div class="car" style="left:378px;top:99px;width:173px;height:80px">C</div>
+      <div class="car x" style="left:99px;top:192px;width:173px;height:80px">X</div>
+      <div class="car b" style="left:471px;top:192px;width:80px;height:266px">H</div>
+      <div class="car" style="left:378px;top:285px;width:80px;height:173px">G</div>
+      <div class="car" style="left:6px;top:378px;width:80px;height:173px">E</div>
+      <div class="exit">EXIT</div>
+    </div>
+  </section>
+  <aside>
+    <div class="sign"><h2>Search this lot</h2><div class="btn p">Compare search algorithms</div><div class="btn s">Benchmark all puzzles</div></div>
+    <div class="plate"><h2>Puzzle library</h2><div class="select">First Escape · 4 moves</div><div class="row"><span>BEGINNER</span><span>MOVES <b>0</b></span></div></div>
+  </aside>
+</main>
+</body></html>

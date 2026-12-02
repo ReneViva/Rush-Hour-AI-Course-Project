@@ -49,13 +49,31 @@ export function interpret(frames: FrameSet): string[] {
   return lines;
 }
 
+/** A count with a bar whose length is the count on one linear scale shared by the table. */
+export function EffortCell({ value, max, algorithm, digits = 0 }: { value: number; max: number; algorithm: Algorithm; digits?: number }) {
+  return (
+    <span className="effort-cell">
+      <span className="effort-bar" aria-hidden="true">
+        <span className={`algorithm-key--${algorithm}`} style={{ inlineSize: `${(100 * value) / max}%` }} />
+      </span>
+      {formatNumber(value, digits)}
+    </span>
+  );
+}
+
+/** Set every number in a sentence in the data face, so each claim shows the figure behind it. */
+function Cited({ text }: { text: string }) {
+  return <>{text.split(/(\d[\d,.]*%?)/).map((part, index) => index % 2 ? <b key={index}>{part}</b> : part)}</>;
+}
+
 /** Final comparison: one row per algorithm with effort, memory, time and solution quality. */
 export function Scoreboard({ frames }: { frames: FrameSet }) {
   const shortest = shortestMoves(frames);
   const bfsExpanded = frames.bfs.status === 'solved' ? frames.bfs.expanded : 0;
+  const maxExpanded = Math.max(1, ...ALGORITHMS.map((algorithm) => frames[algorithm].expanded));
   return (
     <section className="scoreboard panel" aria-labelledby="scoreboard-title">
-      <h2 id="scoreboard-title" className="panel-title"><Icon name="check" size={17} /> Comparison results</h2>
+      <h2 id="scoreboard-title" className="panel-title">Comparison results</h2>
       <div className="table-scroll" role="region" aria-label="Results table" tabIndex={0}>
         <table className="data-table">
           <caption className="visually-hidden">Results for each search on this board</caption>
@@ -83,7 +101,7 @@ export function Scoreboard({ frames }: { frames: FrameSet }) {
                   <td>{extra === null ? '—' : extra === 0
                     ? <span className="quality quality--best"><Icon name="check" size={13} /> Shortest</span>
                     : <span className="quality quality--worse">+{extra} {extra === 1 ? 'move' : 'moves'}</span>}</td>
-                  <td className="numeric">{formatNumber(frame.expanded)}</td>
+                  <td className="numeric"><EffortCell value={frame.expanded} max={maxExpanded} algorithm={algorithm} /></td>
                   <td className="numeric">{bfsExpanded > 0 ? `${formatNumber(100 * frame.expanded / bfsExpanded)}%` : '—'}</td>
                   <td className="numeric">{formatNumber(frame.peakFrontier)}</td>
                   <td className="numeric">{formatNumber(frame.runtimeMs, 1)} ms</td>
@@ -94,7 +112,7 @@ export function Scoreboard({ frames }: { frames: FrameSet }) {
         </table>
       </div>
       <div className="scoreboard-reading">
-        {interpret(frames).map((line) => <p key={line}>{line}</p>)}
+        {interpret(frames).map((line) => <p key={line}><Cited text={line} /></p>)}
         <p className="help-note">Weighted A* is guaranteed to stay within w times the shortest solution; Greedy has no such guarantee. Times vary by device; expanded positions do not.</p>
       </div>
     </section>

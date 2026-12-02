@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Category standard · Rush Hour Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1440px;height:900px;overflow:hidden;background:#f8fafc;color:#0f172a;font:14px/1.5 'Inter',sans-serif;display:grid;grid-template-columns:260px 1fr}
+.side{background:#fff;border-right:1px solid #e2e8f0;padding:20px;display:grid;align-content:start;gap:6px}
+.logo{font-weight:700;font-size:16px;margin-bottom:18px}
+.side a{padding:9px 12px;border-radius:8px;color:#475569;font-weight:500}
+.side a.on{background:#eff6ff;color:#2563eb}
+.side h3{margin-top:22px;font-size:11px;text-transform:uppercase;color:#94a3b8;letter-spacing:.06em}
+.content{padding:28px 36px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+h1{font-size:22px;font-weight:700}
+.top .btn{background:#2563eb;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 340px;gap:24px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.board{position:relative;width:528px;height:528px;margin:auto;background:#f1f5f9;border-radius:8px}
+.car{position:absolute;border-radius:8px;background:#cbd5e1;display:grid;place-items:center;font-weight:700}
+.car.x{background:#ef4444;color:#fff}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{border:1px solid #e2e8f0;border-radius:10px;padding:14px}
+.stat small{color:#64748b}
+.stat b{display:block;font-size:22px}
+</style></head><body>
+<aside class="side"><div class="logo">Rush Hour Lab</div><a class="on">Play</a><a>Compare</a><a>Benchmark</a><a>Editor</a><h3>Theme</h3><a>Light · Dark</a></aside>
+<section class="content">
+  <div class="top"><h1>First Escape</h1><span class="btn">Compare algorithms</span></div>
+  <div class="grid">
+    <div class="card"><div class="board">
+      <div class="car" style="left:4px;top:92px;width:80px;height:168px">D</div>
+      <div class="car" style="left:180px;top:4px;width:168px;height:80px">A</div>
+      <div class="car" style="left:356px;top:4px;width:168px;height:80px">B</div>
+      <div class="car" style="left:268px;top:92px;width:80px;height:168px">F</div>
+      <div class="car x" style="left:92px;top:180px;width:168px;height:80px">X</div>
+      <div class="car" style="left:444px;top:180px;width:80px;height:256px">H</div>
+      <div class="car" style="left:4px;top:356px;width:80px;height:168px">E</div>
+    </div></div>
+    <div style="display:grid;gap:16px;align-content:start">
+      <div class="card"><div class="stats"><div class="stat"><small>Minimum moves</small><b>4</b></div><div class="stat"><small>Your moves</small><b>0</b></div><div class="stat"><small>Difficulty</small><b>Beginner</b></div><div class="stat"><small>Blockers</small><b>2</b></div></div></div>
+      <div class="card">Puzzle library ▾</div>
+    </div>
+  </div>
+</section>
+</body></html>

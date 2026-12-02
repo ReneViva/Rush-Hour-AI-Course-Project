@@ -94,8 +94,8 @@ export function Search({ solver, onBack, onReplay }: SearchProps) {
             }}>{algorithmInfo[algorithm].short}</button>)}
         </div>
         <div className={`search-lanes${expandedLane ? ' search-lanes--expanded' : ''}`}>
-          {ALGORITHMS.map((algorithm) => (
-            <Lane key={algorithm} algorithm={algorithm} frame={frames[algorithm]} onReplay={onReplay}
+          {ALGORITHMS.map((algorithm, index) => (
+            <Lane key={algorithm} algorithm={algorithm} figure={`2${'abcd'[index]}`} frame={frames[algorithm]} onReplay={onReplay}
               replayEnabled={replayEnabled} visibleOnPhone={visibleLane === algorithm} view={view}
               expanded={expandedLane === algorithm} hidden={expandedLane !== null && expandedLane !== algorithm}
               onToggle={() => {

@@ -14,7 +14,9 @@ const pairs = [
   ),
   [join('node_modules', 'react', 'LICENSE'), join('public', 'licenses', 'React.txt')],
   [join('node_modules', 'react-dom', 'LICENSE'), join('public', 'licenses', 'ReactDOM.txt')],
-  [join('node_modules', '@fontsource-variable', 'manrope', 'LICENSE'), join('public', 'licenses', 'Manrope.txt')],
+  ...[['public-sans', 'PublicSans'], ['source-serif-4', 'SourceSerif4'], ['jetbrains-mono', 'JetBrainsMono']].map(
+    ([font, name]) => [join('node_modules', '@fontsource-variable', font, 'LICENSE'), join('public', 'licenses', `${name}.txt`)],
+  ),
 ];
 
 await rm(join(project, solverTarget), { recursive: true, force: true });

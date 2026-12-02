@@ -14,7 +14,9 @@ function niceCeiling(value: number, logScale: boolean) {
  * Grouped bar chart in plain SVG. Colors come from CSS classes per series,
  * and every bar has a text title, so the numbers stay available without color.
  */
-export function BarChart({ title, description, groups, series, value, logScale = false, unit = '', digits = 0 }: {
+export function BarChart({ figure, title, description, groups, series, value, logScale = false, unit = '', digits = 0 }: {
+  /** Figure number shown in the caption. */
+  figure: string;
   title: string;
   description: string;
   groups: readonly string[];
@@ -38,7 +40,7 @@ export function BarChart({ title, description, groups, series, value, logScale =
 
   return (
     <figure className="bar-chart">
-      <figcaption><strong>{title}</strong> <span>{description}</span></figcaption>
+      <figcaption><strong>{title}</strong> <span><span className="figure-number">Fig. {figure}</span>{description}</span></figcaption>
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${title}. ${description} Mean values per tier are in the results table.`}>
         {ticks.map((tick) => {
           const y = top + plotHeight - scale(tick);

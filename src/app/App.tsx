@@ -6,6 +6,7 @@ import { Search } from '../components/search/Search';
 import allPresets from '../data/presets.json';
 import { usePuzzleEditor } from '../hooks/usePuzzleEditor';
 import { useSolverWorker } from '../hooks/useSolverWorker';
+import { useTheme } from '../hooks/useTheme';
 import { applyMove, describeMove, isSolved, type Board, type Move } from '../lib/model';
 import type { Algorithm, Preset } from '../solver/protocol';
 import { EditView } from './EditView';
@@ -37,6 +38,7 @@ export function App() {
   const main = useRef<HTMLElement>(null);
   const solver = useSolverWorker();
   const editor = usePuzzleEditor();
+  const { theme, choose: chooseTheme } = useTheme();
   const solved = isSolved(board);
 
   /** Switch screens and move keyboard focus to the new heading. */
@@ -194,7 +196,17 @@ export function App() {
           <span className="brand-mark"><Icon name="car" size={23} /></span>
           <span className="brand-copy">Rush Hour<span> Lab</span></span>
         </button>
-        <div className="header-actions"><span className="course-label">CS246/346 <span aria-hidden="true">/</span> Artificial Intelligence</span></div>
+        <div className="header-actions">
+          <span className="course-label">CS246/346 <span aria-hidden="true">·</span> Artificial Intelligence</span>
+          <div className="theme-switch" role="group" aria-label="Color theme">
+            <button type="button" aria-pressed={theme === 'light'} onClick={() => chooseTheme('light')} aria-label="Light theme">
+              <Icon name="sun" size={15} /><span>Light</span>
+            </button>
+            <button type="button" aria-pressed={theme === 'dark'} onClick={() => chooseTheme('dark')} aria-label="Dark theme">
+              <Icon name="moon" size={15} /><span>Dark</span>
+            </button>
+          </div>
+        </div>
       </header>
 
       <main ref={main} className="site-main" id="main-content">{screen()}</main>

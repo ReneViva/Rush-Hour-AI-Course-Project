@@ -5,6 +5,7 @@ import { ALGORITHMS, algorithmLabel, formatNumber, heuristicInfo } from '../../s
 import type { Algorithm, Difficulty, Preset, SearchOptions as Options } from '../../solver/protocol';
 import { Icon } from '../Icons';
 import { SearchOptions } from '../search/SearchOptions';
+import { EffortCell } from '../search/Scoreboard';
 import { BarChart } from './BarChart';
 import '../../styles/search.css';
 import '../../styles/benchmark.css';
@@ -59,6 +60,7 @@ export function Benchmark({ solver, presets, onBack }: { solver: Solver; presets
   useEffect(() => () => { if (csvUrl) URL.revokeObjectURL(csvUrl); }, [csvUrl]);
 
   const series = ALGORITHMS.map((id) => ({ id, label: algorithmLabel(id, ranWith.weight) }));
+  const maxMeanExpanded = Math.max(1, ...ALGORITHMS.map((id) => summarize(filterRows(rows, id, tier))?.expanded.mean ?? 0));
   const tierSummary = (group: string, algorithm: string) =>
     summarize(filterRows(rows, algorithm as Algorithm, group as Difficulty));
   const tierMean = (field: 'expanded' | 'runtimeMs') => (group: string, algorithm: string) => {
@@ -140,7 +142,7 @@ export function Benchmark({ solver, presets, onBack }: { solver: Solver; presets
                     <td className="numeric">{summary.solved}/{summary.runs}</td>
                     <td className="numeric">{formatNumber(100 * summary.optimal / summary.runs)}%</td>
                     <td className="numeric">{formatNumber(summary.meanExtraMoves, 2)} / {summary.maxExtraMoves}</td>
-                    <td className="numeric">{formatNumber(summary.expanded.mean)}</td>
+                    <td className="numeric"><EffortCell value={summary.expanded.mean} max={maxMeanExpanded} algorithm={algorithm} /></td>
                     <td className="numeric">{formatNumber(summary.expanded.min)} – {formatNumber(summary.expanded.max)}</td>
                     <td className="numeric">{formatNumber(summary.meanPeakFrontier)}</td>
                     <td className="numeric">{formatNumber(summary.runtimeMs.mean, 1)} / {formatNumber(summary.runtimeMs.total)} ms</td>
@@ -151,11 +153,11 @@ export function Benchmark({ solver, presets, onBack }: { solver: Solver; presets
           </table>
         </div>
         <div className="benchmark-charts">
-          <BarChart title="Search effort by difficulty" description="Mean expanded positions per puzzle, on a log scale."
+          <BarChart figure="3" title="Search effort by difficulty" description="Mean expanded positions per puzzle, on a log scale."
             groups={TIERS} series={series} value={tierMean('expanded')} logScale />
-          <BarChart title="Solution quality by difficulty" description="Mean extra moves over the shortest solution. Zero is optimal."
+          <BarChart figure="4" title="Solution quality by difficulty" description="Mean extra moves over the shortest solution. Zero is optimal."
             groups={TIERS} series={series} value={tierExtra} digits={2} />
-          <BarChart title="Search time by difficulty" description="Mean solver time per puzzle in milliseconds on this device."
+          <BarChart figure="5" title="Search time by difficulty" description="Mean solver time per puzzle in milliseconds on this device."
             groups={TIERS} series={series} value={tierMean('runtimeMs')} unit=" ms" digits={1} />
         </div>
         <details className="search-guide" open>

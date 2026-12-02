@@ -27,6 +27,8 @@ const artwork: Record<string, ReactNode> = {
   help: <><circle cx="12" cy="12" r="9" /><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2.4-3 4m0 3v.1" /></>,
   chevron: <path d="m6 9 6 6 6-6" />,
   download: <><path d="M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.5m0 14v2.5M2.5 12H5m14 0h2.5M5.3 5.3l1.8 1.8m9.8 9.8 1.8 1.8M5.3 18.7l1.8-1.8m9.8-9.8 1.8-1.8" /></>,
+  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />,
 }
 
 export function Icon({ name, size = 20, className }: { name: string; size?: number; className?: string }) {

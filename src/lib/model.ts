@@ -108,3 +108,15 @@ export function describeMove(board: Board, move: Move): string {
   const name = piece?.id === TARGET_ID ? 'Target car X' : `${(piece?.length ?? 2) > 2 ? 'Truck' : 'Car'} ${move.id}`;
   return `${name} moved ${direction} ${distance} ${distance === 1 ? 'cell' : 'cells'}.`;
 }
+
+/** Vehicles between the target car and the exit, in ID order. */
+export function blockersOf(board: Board): string[] {
+  const target = board.vehicles.find((piece) => piece.id === TARGET_ID);
+  if (!target) return [];
+  const ids = new Set<string>();
+  for (let col = target.col + target.length; col < board.cols; col++) {
+    const piece = vehicleAt(board, target.row, col);
+    if (piece) ids.add(piece.id);
+  }
+  return [...ids].sort();
+}

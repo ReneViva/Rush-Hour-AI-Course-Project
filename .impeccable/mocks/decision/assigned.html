@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Figure Plates · Rush Hour Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;750;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ground:#fbfaf7;--plate:#ffffff;--ink:#16181d;--muted:#5b6170;--rule:#dcdfe5;--spot:#1f5fd1;--spot-tint:#e8effc;--target:#e0533d;
+--bfs:#6b7383;--astar:#1f5fd1;--wastar:#c27a12;--greedy:#8a4fbf}
+*{box-sizing:border-box;margin:0}
+body{width:1440px;height:900px;overflow:hidden;background:var(--ground);color:var(--ink);font:15px/1.5 'Public Sans',sans-serif}
+header{height:64px;display:flex;align-items:center;gap:40px;padding:0 48px;border-bottom:1px solid var(--rule);background:var(--plate)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.mark{width:28px;height:28px;border-radius:6px;background:var(--ink);display:grid;place-items:center}
+.mark i{width:14px;height:6px;border-radius:2px;background:var(--target);display:block}
+nav{display:flex;gap:4px;height:100%}
+nav a{display:flex;align-items:center;padding:0 16px;color:var(--muted);font-weight:600;text-decoration:none;border-bottom:2px solid transparent}
+nav a.on{color:var(--ink);border-bottom-color:var(--spot)}
+.right{margin-left:auto;display:flex;align-items:center;gap:16px;color:var(--muted);font-size:13px}
+.toggle{display:flex;border:1px solid var(--rule);border-radius:999px;padding:3px}
+.toggle span{padding:4px 12px;border-radius:999px;font-weight:600}
+.toggle .on{background:var(--ink);color:#fff}
+main{display:grid;grid-template-columns:1fr 400px;gap:48px;padding:36px 48px}
+.figure{background:var(--plate);border:1px solid var(--rule);border-radius:6px;padding:28px 28px 20px}
+.fighead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}
+.fighead h1{font-size:30px;font-weight:800;letter-spacing:-.025em}
+.fignum{font:700 12px 'JetBrains Mono',monospace;color:var(--spot);letter-spacing:.06em}
+.boardwrap{display:flex;gap:28px;align-items:flex-start}
+.board{position:relative;width:540px;height:540px;background:#eef0f4;border-radius:4px;box-shadow:inset 0 0 0 1px var(--rule)}
+.board::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:90px 90px}
+.car{position:absolute;border-radius:10px;background:#fff;box-shadow:0 1px 0 rgba(22,24,29,.08),inset 0 0 0 1.5px var(--ink);display:grid;place-items:center;font:700 20px 'JetBrains Mono',monospace}
+.car.x{background:var(--target);color:#fff;box-shadow:inset 0 0 0 1.5px #a83a28}
+.car.blk{box-shadow:inset 0 0 0 1.5px var(--ink),0 0 0 4px var(--spot-tint),0 0 0 5px var(--spot)}
+.exit{position:absolute;right:-26px;top:186px;width:22px;height:78px;border-radius:0 6px 6px 0;background:var(--target);color:#fff;font:700 10px 'JetBrains Mono';writing-mode:vertical-rl;display:grid;place-items:center}
+.legend{font-size:13px;color:var(--muted);width:150px;display:grid;gap:14px}
+.legend b{display:block;color:var(--ink);font:700 22px 'JetBrains Mono',monospace}
+.caption{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule);font:italic 16px/1.5 'Source Serif 4',serif;color:#2b2f38;max-width:640px}
+.caption strong{font:700 13px 'JetBrains Mono';font-style:normal;color:var(--spot);margin-right:6px}
+aside{display:grid;gap:20px;align-content:start}
+.panel{background:var(--plate);border:1px solid var(--rule);border-radius:6px;padding:22px}
+.panel h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:750;margin-bottom:12px}
+.btn{display:flex;align-items:center;justify-content:center;height:48px;border-radius:6px;font-weight:750;font-size:15px}
+.btn.primary{background:var(--spot);color:#fff}
+.btn.sec{border:1px solid var(--rule);color:var(--ink);margin-top:10px}
+.algos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;font-size:13px;font-weight:600}
+.algos span{display:flex;align-items:center;gap:8px}
+.algos i{width:22px;height:4px;border-radius:2px;display:block}
+select{width:100%;height:44px;border:1px solid var(--rule);border-radius:6px;background:#fff;padding:0 12px;font:inherit}
+.meta{display:flex;gap:10px;margin-top:10px;font-size:13px;color:var(--muted)}
+.chip{font:700 11px 'JetBrains Mono';padding:3px 8px;border-radius:4px;background:var(--spot-tint);color:var(--spot)}
+.moves{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:14px}
+.moves b{font:700 22px 'JetBrains Mono'}
+</style></head><body>
+<header>
+  <div class="brand"><span class="mark"><i></i></span>Rush Hour Lab</div>
+  <nav><a class="on">Play</a><a>Compare</a><a>Benchmark</a><a>Edit board</a></nav>
+  <div class="right">CS246/346 · Artificial Intelligence <div class="toggle"><span class="on">Light</span><span>Dark</span></div></div>
+</header>
+<main>
+  <section class="figure">
+    <div class="fighead"><h1>Slide the red car to the exit</h1><span class="fignum">FIGURE 1 · FIRST ESCAPE</span></div>
+    <div class="boardwrap">
+      <div class="board">
+        <div class="car" style="left:6px;top:96px;width:78px;height:168px">D</div>
+        <div class="car" style="left:186px;top:6px;width:168px;height:78px">A</div>
+        <div class="car" style="left:366px;top:6px;width:168px;height:78px">B</div>
+        <div class="car blk" style="left:276px;top:96px;width:78px;height:168px">F</div>
+        <div class="car" style="left:366px;top:96px;width:168px;height:78px">C</div>
+        <div class="car x" style="left:96px;top:186px;width:168px;height:78px">X</div>
+        <div class="car blk" style="left:456px;top:186px;width:78px;height:258px">H</div>
+        <div class="car" style="left:366px;top:276px;width:78px;height:168px">G</div>
+        <div class="car" style="left:6px;top:366px;width:78px;height:168px">E</div>
+        <div class="exit">EXIT</div>
+      </div>
+      <div class="legend">
+        <div><b>4</b>moves minimum</div>
+        <div><b>F, H</b>block the exit lane</div>
+        <div><b>h = 3</b>blocking-cars estimate</div>
+      </div>
+    </div>
+    <p class="caption"><strong>Fig. 1</strong>Cars F and H stand between X and the exit, so at least three slides remain: one for each blocker and one for X. A* calls this estimate h.</p>
+  </section>
+  <aside>
+    <div class="panel">
+      <h2>Search this board</h2>
+      <div class="btn primary">Compare search algorithms</div>
+      <div class="btn sec">Benchmark all 32 puzzles</div>
+      <div class="algos"><span><i style="background:var(--bfs)"></i>BFS</span><span><i style="background:var(--astar)"></i>A*</span><span><i style="background:var(--wastar)"></i>Weighted A*</span><span><i style="background:var(--greedy)"></i>Greedy</span></div>
+    </div>
+    <div class="panel">
+      <h2>Puzzle library</h2>
+      <select><option>First Escape · 4 moves</option></select>
+      <div class="meta"><span class="chip">BEGINNER</span><span>4 moves minimum</span></div>
+      <div class="moves"><span>Your moves</span><b>0</b></div>
+    </div>
+  </aside>
+</main>
+</body></html>

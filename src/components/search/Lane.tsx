@@ -1,5 +1,6 @@
 import type { Move } from '../../lib/model';
-import { algorithmInfo, algorithmLabel, formatNumber, scoreFormula } from '../../solver/algorithms';
+import { laneCaption } from '../../lib/captions';
+import { algorithmInfo, algorithmLabel, formatNumber } from '../../solver/algorithms';
 import type { Algorithm, Frame } from '../../solver/protocol';
 import { Board } from '../Board';
 import { Icon } from '../Icons';
@@ -12,8 +13,10 @@ export const statusLabels: Record<Frame['status'], string> = {
 };
 
 /** One algorithm's column in the comparison: its current position or tree, metrics and solution. */
-export function Lane({ algorithm, frame, onReplay, replayEnabled, visibleOnPhone, view, expanded, hidden, onToggle }: {
+export function Lane({ algorithm, figure, frame, onReplay, replayEnabled, visibleOnPhone, view, expanded, hidden, onToggle }: {
   algorithm: Algorithm;
+  /** Figure number shown in the caption, e.g. "2a". */
+  figure: string;
   frame: Frame;
   onReplay(moves: Move[], algorithm: Algorithm, weight: number | null): void;
   replayEnabled: boolean;
@@ -65,28 +68,17 @@ export function Lane({ algorithm, frame, onReplay, replayEnabled, visibleOnPhone
           <div key={label}><dt>{label}</dt><dd data-testid={label === 'Expanded' ? `${algorithm}-expanded` : undefined}>{value}</dd></div>
         ))}
       </dl>
-      <div className="search-costs" aria-label={`${short} current position costs`}>
-        <span><b>g</b> {frame.g ?? '—'} <span>moves so far</span></span>
-        {informed && <>
-          <span><b>h</b> {frame.h ?? '—'} <span>estimated moves left</span></span>
-          <span><b>{algorithm === 'greedy' ? 'priority' : 'f'}</b> {frame.f ?? '—'}{' '}
-            <span>= {scoreFormula(algorithm, frame.weight)}</span></span>
-        </>}
-      </div>
-      {informed && <p className="search-blockers">{frame.blockers.length > 0
-        ? <>Exit blockers: <strong>{frame.blockers.join(', ')}</strong></>
-        : 'No exit blockers'}</p>}
-      <div className="search-lane-foot">
-        {moves ? <>
-          <p><strong>{moves.length}</strong> {moves.length === 1 ? 'move' : 'moves'} to the exit</p>
-          <button className="button button--secondary" type="button" disabled={!replayEnabled}
-            onClick={() => onReplay(moves, algorithm, frame.weight)}>
-            <Icon name="play" size={16} /> Replay {short} solution
-          </button>
-        </> : <p>{frame.status === 'unsolvable' ? 'All reachable positions were checked.' : frame.status === 'limited'
-          ? 'The search stopped before checking every reachable position.' : view === 'trees'
-            ? 'Each branch shows the move from its parent position.' : 'The board shows the position being expanded.'}</p>}
-      </div>
+      <p className="figure-caption search-lane-caption" aria-live="off">
+        <span className="figure-number">Fig. {figure}</span>{laneCaption(frame)}
+        {informed && frame.blockers.length > 0 && frame.status !== 'solved'
+          && <> Dashed outlines mark the exit blockers: <b>{frame.blockers.join(', ')}</b>.</>}
+      </p>
+      {moves && <div className="search-lane-foot">
+        <button className="button button--secondary" type="button" disabled={!replayEnabled}
+          onClick={() => onReplay(moves, algorithm, frame.weight)}>
+          <Icon name="play" size={16} /> Replay {short} solution
+        </button>
+      </div>}
     </article>
   );
 }

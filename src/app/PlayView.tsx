@@ -1,7 +1,9 @@
 import type { FormEvent } from 'react';
 import { Board as PuzzleBoard } from '../components/Board';
 import { Icon } from '../components/Icons';
-import { legalMoves, type Board, type Move } from '../lib/model';
+import { boardCaption } from '../lib/captions';
+import { blockersOf, legalMoves, type Board, type Move } from '../lib/model';
+import { ALGORITHMS, algorithmInfo } from '../solver/algorithms';
 import type { Difficulty, Preset } from '../solver/protocol';
 
 const levels: Difficulty[] = ['Beginner', 'Intermediate', 'Advanced', 'Expert'];
@@ -63,8 +65,11 @@ export function PlayView(props: PlayViewProps) {
             <span>{boardName}</span>
             <span className="chip">{board.rows} × {board.cols}</span>
           </div>
-          <PuzzleBoard board={board} label="Playable puzzle board" mode="play" selected={selected} onSelect={props.onSelect}
-            onMove={solved ? undefined : props.onMove} animate />
+          <figure className="figure-plate">
+            <PuzzleBoard board={board} label="Playable puzzle board" mode="play" selected={selected} onSelect={props.onSelect}
+              onMove={solved ? undefined : props.onMove} blockers={blockersOf(board)} animate />
+            <figcaption className="figure-caption"><span className="figure-number">Fig. 1</span>{boardCaption(board)}</figcaption>
+          </figure>
           <div className="board-footer">
             <div className="control-row">
               <span className="move-counter"><strong>{moveCount}</strong> {moveCount === 1 ? 'move' : 'moves'}</span>
@@ -98,6 +103,9 @@ export function PlayView(props: PlayViewProps) {
                 <Icon name="edit" size={18} /> Edit board
               </button>
             </div>
+            <p className="legend-keys" aria-label="Algorithms compared">
+              {ALGORITHMS.map((id) => <span key={id}><span className={`algorithm-key algorithm-key--${id}`} aria-hidden="true" />{algorithmInfo[id].short}</span>)}
+            </p>
             <div className="preset-picker">
               <label htmlFor="preset">Puzzle library</label>
               <select id="preset" value={preset && presets.some(({ id }) => id === preset.id) ? preset.id : ''}
