@@ -37,7 +37,7 @@ class Strategy:
             return cost + estimate, estimate
         if self.id == "wastar":
             return cost + weight * estimate, estimate
-        return estimate, cost  # greedy: h only, shorter routes first on ties
+        return estimate, cost  # greedy: h only; ties go to the smaller g
 
 
 STRATEGIES = {

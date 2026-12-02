@@ -47,16 +47,16 @@ Implementation choices:
 - BFS tests for the goal when a position is generated, as in the textbook version.
 - The informed searches test for the goal when a position is selected.
 - A\* reopens a position when it finds a cheaper route to it.
-- Weighted A\* and Greedy do not reopen positions, which keeps them fast and still preserves the w-bound.
-- Ties are broken by the smaller h, then by discovery order, so every run is deterministic.
+- Weighted A\* and Greedy do not reopen positions, which keeps them fast. Weighted A\* still keeps its w-bound because both heuristics are consistent.
+- Ties are broken by the smaller h (by the smaller g for Greedy), then by discovery order, so every run is deterministic.
 
 ## What the comparison measures
 
 - An **expansion** is a position whose legal moves were generated. It is the main measure of search effort and does not depend on the device.
 - The **frontier** holds discovered positions waiting to be explored. The **peak frontier** measures memory.
 - **Search time** counts solver work only. It excludes pauses, animation and runtime startup.
-- **Solution length** is compared with the shortest solution, which BFS and A\* always find. **Extra moves** and **Shortest found** show what Weighted A\* and Greedy give up for speed.
-- A time or position limit (8 seconds or 100,000 positions per search) means the search stopped without deciding whether a solution exists.
+- **Solution length** is compared with the shortest solution, which BFS and A\* always find when they finish within the limits. **Extra moves** and **Shortest found** show what Weighted A\* and Greedy give up for speed.
+- A time or position limit (8 seconds of solver time or 100,000 discovered positions per search) means the search stopped without deciding whether a solution exists.
 
 **Search** shows the positions each algorithm considers, step by step, as boards or as search trees. **Replay** shows the actual solution moves. After a comparison finishes, the results table explains the differences in plain language.
 

@@ -103,12 +103,12 @@ def summary_table(rows, tiers):
         group = groups[config]
         solved = [row for row in group if row["status"] == "solved"]
         optimal = sum(row["extra_moves"] == 0 for row in solved)
-        extra = [row["extra_moves"] for row in solved] or [0]
+        extra = [row["extra_moves"] for row in solved]
         expanded = stats([row["expanded"] for row in group])
         runtime = stats([row["median_runtime_ms"] for row in group])
         lines.append(
             f"| {label(*config)} | {len(solved)}/{len(group)} | {100 * optimal / len(group):.0f}% "
-            f"| {statistics.fmean(extra):.2f} / {max(extra)} "
+            f"| {f'{statistics.fmean(extra):.2f} / {max(extra)}' if extra else '—'} "
             f"| {expanded[0]:,.0f} / {expanded[1]:,} / {expanded[2]:,} "
             f"| {statistics.fmean(row['peak_frontier'] for row in group):,.0f} "
             f"| {runtime[0]:.1f} / {runtime[2]:.1f} |")
@@ -247,7 +247,9 @@ def write_charts(rows, out):
     totals = defaultdict(lambda: [0, 0])
     for row in rows:
         totals[key(row)][0] += row["expanded"]
-        totals[key(row)][1] += row["extra_moves"] or 0
+        if row["status"] != "solved":
+            raise SystemExit(f"{label(*key(row))} did not solve {row['puzzle']}; the trade-off chart needs every run solved.")
+        totals[key(row)][1] += row["extra_moves"]
     curves = []
     for heuristic in HEURISTIC_NAMES:
         steps = [("A*", ("astar", heuristic, None))]

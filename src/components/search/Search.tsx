@@ -108,7 +108,7 @@ export function Search({ solver, onBack, onReplay }: SearchProps) {
           <summary>How to read the comparison</summary>
           <p><strong>Expanded</strong> counts positions whose legal moves were generated: the main measure of search effort. The <strong>frontier</strong> holds discovered positions still waiting to be explored; its <strong>peak</strong> measures memory. <strong>Search time</strong> counts solver work only and varies by device.</p>
           <p><strong>g</strong> is the number of moves from the start and <strong>h</strong> estimates the moves left. BFS ignores h. A* ranks positions by g + h, Weighted A* by g + w·h, and Greedy by h alone. A larger w trusts the estimate more: the search usually expands fewer positions, but its solution can be longer.</p>
-          <p>Neither heuristic overestimates, so A* finds a shortest solution, as BFS does. Weighted A* is guaranteed to stay within w times the shortest; Greedy has no guarantee. Every slide counts as one move, whatever its distance.</p>
+          <p>BFS finds a shortest solution because every move costs 1; A* does too because h never overestimates. Weighted A* is guaranteed to stay within w times the shortest; Greedy has no guarantee. These guarantees hold when a search finishes within its limits (8 seconds of solver time or 100,000 discovered positions). Every slide counts as one move, whatever its distance.</p>
         </details>
       </>}
     </section>

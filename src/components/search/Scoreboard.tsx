@@ -12,17 +12,13 @@ export function shortestMoves(frames: FrameSet) {
   return null;
 }
 
-function percentChange(value: number, reference: number) {
-  if (reference === 0) return null;
-  return Math.round(100 * (reference - value) / reference);
-}
-
+/** Compare effort with a reference search; null when the reference did not finish, since its count is not comparable. */
 function effortPhrase(frame: Frame, reference: Frame, referenceName: string) {
-  const change = percentChange(frame.expanded, reference.expanded);
-  if (change === null || change === 0) return `expanded as many positions as ${referenceName}`;
-  return change > 0
-    ? `expanded ${change}% fewer positions than ${referenceName}`
-    : `expanded ${-change}% more positions than ${referenceName}`;
+  if (reference.status !== 'solved' || reference.expanded === 0) return null;
+  if (frame.expanded === reference.expanded) return `expanded as many positions as ${referenceName}`;
+  const change = 100 * (reference.expanded - frame.expanded) / reference.expanded;
+  const size = Math.abs(change) < 1 ? 'less than 1%' : `${Math.round(Math.abs(change))}%`;
+  return `expanded ${size} ${change > 0 ? 'fewer' : 'more'} positions than ${referenceName}`;
 }
 
 /** Plain-language reading of the comparison, built from the measured numbers. */
@@ -34,6 +30,10 @@ export function interpret(frames: FrameSet): string[] {
   if (bfs.status === 'solved' && astar.status === 'solved') {
     lines.push(`BFS and A* both found the shortest solution: ${shortest} ${shortest === 1 ? 'move' : 'moves'}. `
       + `A* ${effortPhrase(astar, bfs, 'BFS')}, because h points it toward the exit.`);
+  } else {
+    const finished = bfs.status === 'solved' ? 'BFS' : 'A*';
+    lines.push(`${finished} found the shortest solution: ${shortest} ${shortest === 1 ? 'move' : 'moves'}. `
+      + `The other optimal search stopped at a limit.`);
   }
   for (const frame of [wastar, greedy]) {
     if (frame.status !== 'solved' || frame.solutionMoves === null) continue;
@@ -43,7 +43,8 @@ export function interpret(frames: FrameSet): string[] {
       : `found a solution ${extra} ${extra === 1 ? 'move' : 'moves'} longer than the shortest`;
     const bound = frame.algorithm === 'wastar' && frame.weight !== null
       ? ` (its guarantee allows up to ${Number((frame.weight * shortest).toFixed(1))})` : '';
-    lines.push(`${name} ${effortPhrase(frame, astar, 'A*')} and ${quality}${bound}.`);
+    const effort = effortPhrase(frame, astar, 'A*');
+    lines.push(`${name} ${effort ? `${effort} and ` : ''}${quality}${bound}.`);
   }
   return lines;
 }
@@ -51,7 +52,7 @@ export function interpret(frames: FrameSet): string[] {
 /** Final comparison: one row per algorithm with effort, memory, time and solution quality. */
 export function Scoreboard({ frames }: { frames: FrameSet }) {
   const shortest = shortestMoves(frames);
-  const bfsExpanded = frames.bfs.expanded;
+  const bfsExpanded = frames.bfs.status === 'solved' ? frames.bfs.expanded : 0;
   return (
     <section className="scoreboard panel" aria-labelledby="scoreboard-title">
       <h2 id="scoreboard-title" className="panel-title"><Icon name="check" size={17} /> Comparison results</h2>
