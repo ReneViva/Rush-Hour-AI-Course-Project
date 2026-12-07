@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rush Hour Lab: how the AI code works</title>
+<style>
+:root{
+  --forest:#244c39;--forest-hover:#173c2a;--sage:#e2eadc;--red:#b8312a;--paper:#f2efe6;--panel:#faf8f0;
+  --ink:#20352c;--muted:#586459;--divider:#d7d5c7;--onaction:#fffdf5;--blocker:#233628;--ochre:#a86f12;--orchid:#7d4f9e;--slate:#5b6b7a;
+  --mono:"IBM Plex Mono",Consolas,"Liberation Mono",monospace;
+  --sans:Manrope,"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans)}
+a{color:var(--forest)}
+code,.mono{font-family:var(--mono);font-size:.92em}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+header.hero{padding:44px 0 22px}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(2rem,1.4rem + 2.6vw,3.2rem);line-height:1.05;letter-spacing:-.035em;margin:10px 0 12px;font-weight:800}
+h2{font-size:1.6rem;letter-spacing:-.02em;margin:0 0 6px;line-height:1.15}
+h3{font-size:1.05rem;margin:18px 0 6px}
+.lede{max-width:70ch;color:var(--muted);font-size:1.02rem;margin:0}
+nav.toc{position:sticky;top:0;z-index:5;background:rgba(242,239,230,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--divider)}
+nav.toc .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--ink);padding:6px 10px;border-radius:8px;font-size:.88rem;font-weight:600}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--sage)}
+section{padding:38px 0;border-bottom:1px solid var(--divider)}
+.sub{color:var(--muted);max-width:72ch;margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--divider);border-radius:14px;padding:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+.grid2>*,.grid3>*,.labgrid>*,.flow>*{min-width:0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--divider);vertical-align:top}
+th{font-weight:700;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll-x{overflow-x:auto}
+pre.code{margin:10px 0 0;background:#1f2b25;color:#e8efe4;border-radius:10px;padding:12px 14px;overflow-x:auto;font:12.5px/1.55 var(--mono)}
+pre.code .c{color:#9fb59f}
+pre.code .k{color:#f0c674}
+.ref{font:12px var(--mono);color:var(--muted)}
+.say{border-left:4px solid var(--forest);background:var(--sage);padding:10px 12px;border-radius:0 10px 10px 0;margin:12px 0 0;font-size:.93rem}
+.say b{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px;color:var(--forest)}
+button,select,input[type=range]{font:inherit}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--divider);background:var(--panel);color:var(--ink);padding:7px 12px;font-weight:600;font-size:.88rem;min-height:38px}
+button.primary{background:var(--forest);color:var(--onaction);border-color:var(--forest)}
+button.primary:hover{background:var(--forest-hover)}
+button.secondary{background:var(--sage);color:var(--forest);border-color:#c9d6c0}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,.veh:focus-visible,.ghost:focus-visible{outline:3px solid #d99a1e;outline-offset:2px}
+select{border:1px solid var(--divider);border-radius:8px;background:#fff;padding:7px 9px;min-height:38px;color:var(--ink)}
+label.field{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:14px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Module map */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:stretch}
+@media (max-width:900px){.flow{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.flow{grid-template-columns:1fr}}
+.mod{text-align:left;display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:12px;border:1px solid var(--divider);background:var(--panel);min-height:110px}
+.mod .file{font:700 13px var(--mono);color:var(--forest)}
+.mod .what{font-weight:500;font-size:.86rem;color:var(--muted)}
+.mod[aria-pressed=true]{background:var(--forest);border-color:var(--forest)}
+.mod[aria-pressed=true] .file,.mod[aria-pressed=true] .what{color:var(--onaction)}
+.mod .tag{font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ochre)}
+.mod[aria-pressed=true] .tag{color:#f0c674}
+#modDetail{margin-top:14px}
+#modDetail ul{margin:6px 0 0;padding-left:18px}
+#modDetail li{margin:3px 0}
+
+/* Board */
+.boardbox{display:flex;flex-direction:column;align-items:center;gap:8px}
+.tray{position:relative;background:var(--forest);border-radius:14px;padding:10px;box-shadow:0 8px 20px rgba(32,53,44,.2), inset 0 -3px 0 rgba(0,0,0,.2);width:min(100%,360px)}
+.cells{position:relative;display:grid;gap:0;aspect-ratio:1/1;background:#2d5a44;border-radius:6px}
+.cell{border:1px solid rgba(255,255,255,.07)}
+.exit{position:absolute;right:-9px;width:9px;background:var(--red);border-radius:0 4px 4px 0}
+.veh{position:absolute;border-radius:7px;display:flex;align-items:center;justify-content:center;font:800 15px var(--mono);color:#1d2a22;box-shadow:inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.18);transition:left .18s ease, top .18s ease;border:2px solid transparent;user-select:none}
+.veh.target{color:#fff}
+.veh.clickable{cursor:pointer}
+.veh.sel{outline:3px solid #f0c674;outline-offset:1px;z-index:2}
+.veh.blk{border:2px dashed var(--blocker);box-shadow:0 0 0 3px #f2efe6, inset 0 2px 0 rgba(255,255,255,.45)}
+.veh.chain{border:2px dotted #7a1f1a;box-shadow:0 0 0 3px #f0c674}
+.ghost{position:absolute;border-radius:7px;border:2px dashed #f0c674;background:rgba(240,198,116,.18);cursor:pointer;display:flex;align-items:center;justify-content:center;font:700 12px var(--mono);color:#f8e7bf;padding:0}
+.ghost:hover{background:rgba(240,198,116,.4)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:3px}
+.lg-blk::before{border:2px dashed var(--blocker)}
+.lg-chain::before{border:2px dotted #7a1f1a;background:#f0c674}
+.lg-ghost::before{border:2px dashed #d99a1e;background:rgba(240,198,116,.3)}
+
+.labgrid{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:20px;align-items:start}
+@media (max-width:820px){.labgrid{grid-template-columns:1fr}}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:0}
+.stat{background:#fff;border:1px solid var(--divider);border-radius:10px;padding:8px 10px}
+.stat dt{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.stat dd{margin:2px 0 0;font:700 1.15rem var(--mono);font-variant-numeric:tabular-nums}
+.stat.hl{background:var(--sage);border-color:#c9d6c0}
+.statebytes{font:13px var(--mono);background:#fff;border:1px solid var(--divider);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:nowrap}
+.note{font-size:.85rem;color:var(--muted)}
+.ok{color:var(--forest);font-weight:700}
+.bad{color:var(--red);font-weight:700}
+
+/* Engine */
+.pseudo{list-style:none;margin:0;padding:10px 0;background:#1f2b25;border-radius:10px;font:12.5px/1.5 var(--mono);color:#cfd9cc;counter-reset:ln}
+.pseudo li{padding:2px 14px 2px 40px;position:relative;white-space:pre-wrap}
+.pseudo li::before{counter-increment:ln;content:counter(ln);position:absolute;left:12px;color:#6f8572}
+.pseudo li.on{background:#3b5a47;color:#fff}
+.pseudo li.dim{opacity:.45}
+.log{font-size:.88rem;background:#fff;border:1px solid var(--divider);border-radius:10px;padding:10px 12px;min-height:64px}
+.frontier td,.frontier th{padding:4px 8px;font-size:.82rem}
+.frontier tr.next td{background:var(--sage);font-weight:700}
+.status{display:inline-block;font:700 12px var(--mono);text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--sage);color:var(--forest)}
+.status.solved{background:var(--forest);color:var(--onaction)}
+.status.unsolvable,.status.limited{background:#f3d8d5;color:var(--red)}
+.bar{height:10px;border-radius:5px;background:var(--forest);min-width:2px}
+.bar.bfs{background:var(--slate)}.bar.astar{background:var(--forest)}.bar.wastar{background:var(--ochre)}.bar.greedy{background:var(--orchid)}
+.barcell{width:34%}
+.chip{display:inline-block;font:600 11px var(--mono);padding:2px 7px;border-radius:999px;border:1px solid var(--divider);background:#fff}
+.chip.good{background:var(--sage);border-color:#c9d6c0;color:var(--forest)}
+.chip.warn{background:#f6e7c8;border-color:#e6cf9c;color:#7a5208}
+
+/* Steps diagram */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:st}
+@media (max-width:820px){.steps{grid-template-columns:1fr 1fr}}
+.step{background:var(--panel);border:1px solid var(--divider);border-radius:12px;padding:12px;font-size:.88rem}
+.step::before{counter-increment:st;content:counter(st);display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--forest);color:#fff;align-items:center;justify-content:center;font:700 12px var(--mono);margin-bottom:6px}
+
+details.qa{background:var(--panel);border:1px solid var(--divider);border-radius:12px;margin:8px 0}
+details.qa summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style-position:inside}
+details.qa > div{padding:0 14px 14px;font-size:.93rem}
+footer{padding:28px 0 50px;color:var(--muted);font-size:.85rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">CS246/346 Artificial Intelligence · Rush Hour Lab</div>
+  <h1>How our AI code works</h1>
+  <p class="lede">A guided tour of the course part of the project: the Python solver in <code>python/rushhour/</code>, the preset generator and the benchmark. The interface code (React, the worker, styling) is left out on purpose. The boards below run a line-for-line JavaScript copy of the same search, so its counts match <code>docs/results/benchmark.csv</code>.</p>
+</div></header>
+
+<nav class="toc" aria-label="Sections"><div class="wrap">
+  <a href="#overview">Overview</a>
+  <a href="#problem">Search problem</a>
+  <a href="#lab">States &amp; heuristics</a>
+  <a href="#engine">Search engine</a>
+  <a href="#strategies">Four strategies</a>
+  <a href="#puzzles">Puzzle generator</a>
+  <a href="#benchmark">Benchmark</a>
+  <a href="#questions">Likely questions</a>
+</div></nav>
+
+<main>
+<!-- OVERVIEW -->
+<section id="overview"><div class="wrap">
+  <h2>The course code at a glance</h2>
+  <p class="sub">A few Python files carry all the AI work: the solver package (about 800 lines), two tools and the tests. Pick a file to see what it does, its main functions and one sentence you can say about it.</p>
+  <div class="flow" id="modMap" role="group" aria-label="Course modules"></div>
+  <div class="card" id="modDetail" aria-live="polite"></div>
+</div></section>
+
+<!-- PROBLEM FORMULATION -->
+<section id="problem"><div class="wrap">
+  <h2>Rush Hour as a search problem</h2>
+  <p class="sub">This is the formal model the whole solver is built on. If she asks one question about the code, it will probably start here.</p>
+  <div class="grid2">
+    <div class="card scroll-x">
+      <table>
+        <tr><th>Part</th><th>In our code</th></tr>
+        <tr><td><b>State</b></td><td>One number per vehicle, its <i>anchor</i>: the column of a horizontal car’s left cell or the row of a vertical car’s top cell. Stored as a Python <code>bytes</code> object, so it is small, hashable and fast to compare. A car never leaves its lane, so the anchor is all that changes.</td></tr>
+        <tr><td><b>Initial state</b></td><td><code>board.initial</code>, built and validated by <code>Board.from_wire</code>.</td></tr>
+        <tr><td><b>Actions</b></td><td>Slide one vehicle along its lane by any free distance. <code>Board.successors</code> lists them all.</td></tr>
+        <tr><td><b>Transition</b></td><td>Copy the state with one anchor changed.</td></tr>
+        <tr><td><b>Goal test</b></td><td><code>at_goal</code>: the right edge of X touches the exit column.</td></tr>
+        <tr><td><b>Path cost</b></td><td>1 per slide, whatever its length. So "shortest" means fewest moves.</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Why bitmasks?</h3>
+      <p class="note" style="margin-top:0">Each vehicle position is precomputed as an integer whose bits are the cells it covers (<code>position_mask</code>). The occupied board is the OR of all vehicles. Checking whether a slide is legal is then one AND: <code>mask[destination] &amp; other_vehicles</code>. It is a speed choice; the logic is the same as checking cells one by one.</p>
+<pre class="code"><span class="c"># board.py, Board.successors (line 129)</span>
+occupied = self.occupied(anchors)
+<span class="k">for</span> index <span class="k">in</span> self.order:              <span class="c"># vehicles in ID order</span>
+    mask = self.masks[index]
+    anchor = anchors[index]
+    other_vehicles = occupied ^ mask[anchor]
+    <span class="k">for</span> direction <span class="k">in</span> (-1, 1):
+        destination = anchor + direction
+        <span class="k">while</span> 0 &lt;= destination &lt; len(mask) \
+              <span class="k">and not</span> mask[destination] &amp; other_vehicles:
+            successor = anchors[:index] + bytes([destination]) + anchors[index+1:]
+            <span class="k">yield</span> successor, index, destination - anchor
+            destination += direction</pre>
+      <div class="say"><b>Say it like this</b>"A state is just one byte per car. Every slide of any length is one move with cost 1, and successors are generated in a fixed order, so every search is deterministic."</div>
+    </div>
+  </div>
+</div></section>
+
+<!-- LAB -->
+<section id="lab"><div class="wrap">
+  <h2>States, moves and heuristics: try it</h2>
+  <p class="sub">Click a car to see its legal slides (each yellow outline is one successor state). Click an outline to make that move. The panel recomputes the state, both heuristics and the true distance to the goal after every move.</p>
+  <div class="controls">
+    <label class="field">Puzzle<select id="labPreset"></select></label>
+    <div class="btnrow"><button id="labUndo" type="button">Undo</button><button id="labReset" type="button">Reset</button></div>
+    <label class="field" style="flex-direction:row;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:.88rem;color:var(--ink)"><input type="checkbox" id="labShowBlk" checked> Mark blockers</label>
+    <label class="field" style="flex-direction:row;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:.88rem;color:var(--ink)"><input type="checkbox" id="labShowChain" checked> Mark chain vehicles</label>
+  </div>
+  <div class="labgrid">
+    <div class="boardbox">
+      <div class="tray" id="labTray"></div>
+      <div class="legend"><span class="lg-blk">blocker (in X’s path)</span><span class="lg-chain">extra vehicle (blocking chain)</span><span class="lg-ghost">legal slide</span></div>
+    </div>
+    <div>
+      <dl class="stats" id="labStats"></dl>
+      <h3>The state, as the solver stores it</h3>
+      <div class="statebytes" id="labState"></div>
+      <p class="note" id="labMoveNote"></p>
+      <div class="say" id="labCheck"></div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:22px">
+    <div class="card">
+      <h3 style="margin-top:0">Heuristic 1: blocking cars <span class="ref">heuristics.py:12</span></h3>
+      <p class="note" style="margin-top:0"><b>h = 1 + number of distinct vehicles between X and the exit</b> (0 at the goal). X needs at least one final slide, and each blocker must move at least once. Different vehicles need different moves, so h never overestimates.</p>
+<pre class="code"><span class="k">def</span> blockers(board, anchors):
+    <span class="k">if</span> board.at_goal(anchors):
+        <span class="k">return</span> 0
+    <span class="k">return</span> 1 + len(board.blocker_indices(anchors))</pre>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Heuristic 2: blocking chain <span class="ref">heuristics.py:49</span></h3>
+      <p class="note" style="margin-top:0"><b>h = blocking cars + the fewest extra vehicles that must move so every blocker can leave X’s row.</b> A vertical blocker can escape up or down; any vehicle sitting in the cells it must pass through has to move first. Each blocker takes its cheaper side, and the combination with the smallest union is used, so a shared obstacle counts once. A horizontal blocker in X’s row can never clear it, so it adds nothing extra.</p>
+<pre class="code">extra = min(len(union(*combination))
+            <span class="k">for</span> combination <span class="k">in</span> product(*choices))
+<span class="k">return</span> 1 + len(blocking) + extra</pre>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3 style="margin-top:0">Why we trust both heuristics</h3>
+    <div class="grid3">
+      <div><b>Admissible</b><p class="note">Never more than the true number of moves left. Every counted vehicle is distinct and needs at least one move. <code>test_heuristics.py</code> checks h ≤ exact distance on <i>every reachable state</i> of all 32 presets, using a reverse BFS for the exact distances.</p></div>
+      <div><b>Consistent</b><p class="note">For every move, h(n) ≤ 1 + h(n′). The same test checks this on every edge. Consistency is what lets A* close a state the first time it is expanded.</p></div>
+      <div><b>Chain dominates blockers</b><p class="note">Blocking chain ≥ blocking cars on every state, and strictly larger on some. A dominant admissible heuristic means A* expands fewer states: 357 against 508 on average in the benchmark.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ENGINE -->
+<section id="engine"><div class="wrap">
+  <h2>The search engine, one expansion at a time</h2>
+  <p class="sub"><code>search.py</code> has one engine for all four algorithms. Each call to <code>advance_one()</code> does exactly one expansion, which is what lets the app animate four searches side by side. Step through it here. The board shows the state being expanded.</p>
+  <div class="controls">
+    <label class="field">Puzzle<select id="engPreset"></select></label>
+    <label class="field">Algorithm<select id="engAlgo">
+      <option value="bfs">BFS</option><option value="astar" selected>A*</option><option value="wastar">Weighted A*</option><option value="greedy">Greedy best-first</option></select></label>
+    <label class="field">Heuristic<select id="engHeur"><option value="blockers">Blocking cars</option><option value="blocking_chain">Blocking chain</option></select></label>
+    <label class="field">Weight w<select id="engWeight"><option>1.5</option><option selected>2</option><option>3</option><option>5</option></select></label>
+  </div>
+  <div class="btnrow" style="margin-bottom:14px">
+    <button class="primary" id="engStep" type="button">Step (one expansion)</button>
+    <button class="secondary" id="engPlay" type="button">Play</button>
+    <button id="engFinish" type="button">Run to the end</button>
+    <button id="engReset" type="button">Reset</button>
+    <label class="field" style="flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:.85rem">Speed <input type="range" id="engSpeed" min="1" max="10" value="5" aria-label="Playback speed"></label>
+  </div>
+  <div class="labgrid">
+    <div class="boardbox">
+      <div class="tray" id="engTray"></div>
+      <div id="engReplay" hidden style="width:min(100%,360px)">
+        <label class="field">Replay the solution: move <span id="engReplayN" class="mono">0</span><input type="range" id="engReplaySlider" min="0" max="0" value="0"></label>
+        <p class="note mono" id="engMoves" style="word-break:break-word"></p>
+      </div>
+    </div>
+    <div>
+      <p style="margin:0 0 8px"><span class="status" id="engStatus">ready</span> <span class="note" id="engRule"></span></p>
+      <dl class="stats" id="engStats"></dl>
+      <h3>What the last step did</h3>
+      <div class="log" id="engLog" aria-live="polite"></div>
+      <h3>The loop inside <code>_step()</code> <span class="ref">search.py:199</span></h3>
+      <ol class="pseudo" id="engPseudo">
+        <li data-k="pop">state = frontier.pop_best()          <span style="color:#9fb59f"># FIFO for BFS, heap for the rest</span></li>
+        <li data-k="goalsel">if at_goal(state): return path(state)  <span style="color:#9fb59f"># A*, WA*, Greedy</span></li>
+        <li data-k="expand">expanded += 1</li>
+        <li data-k="loop">for successor in successors(state):   <span style="color:#9fb59f"># each costs 1</span></li>
+        <li data-k="discover">    new → compute h, push | cheaper → update g, push</li>
+        <li data-k="goalgen">    if BFS and at_goal(successor): return path</li>
+        <li data-k="empty">if frontier is empty: return "unsolvable"</li>
+      </ol>
+      <h3>Next in the frontier</h3>
+      <div class="scroll-x"><table class="frontier" id="engFrontier"></table></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- STRATEGIES -->
+<section id="strategies"><div class="wrap">
+  <h2>Four strategies, one engine</h2>
+  <p class="sub">The only things that change between algorithms are how the frontier is ordered and whether an already expanded state may be reopened. That keeps the comparison fair: same successor function, same tie-breaking, same limits.</p>
+  <div class="card scroll-x">
+    <table>
+      <tr><th>Algorithm</th><th>Frontier order (priority)</th><th>Goal tested when</th><th>Reopens?</th><th>Guarantee</th></tr>
+      <tr><td><b>BFS</b> (breadth-first search)</td><td>FIFO queue (by depth g)</td><td>generated</td><td>no</td><td>Shortest solution</td></tr>
+      <tr><td><b>A*</b></td><td><code>f = g + h</code>, ties: smaller h</td><td>selected (popped)</td><td>yes</td><td>Shortest solution (h admissible)</td></tr>
+      <tr><td><b>Weighted A*</b></td><td><code>f = g + w·h</code>, ties: smaller h</td><td>selected</td><td>no</td><td>At most w × shortest</td></tr>
+      <tr><td><b>Greedy best-first</b></td><td><code>h</code> only, ties: smaller g</td><td>selected</td><td>no</td><td>None on length</td></tr>
+    </table>
+    <p class="note">After those keys, every remaining tie goes to the state discovered first (a sequence number in the heap entry), so runs are fully reproducible.</p>
+<pre class="code"><span class="c"># search.py, Strategy.priority (line 34)</span>
+<span class="k">def</span> priority(self, cost, estimate, weight):
+    <span class="k">if</span> self.id == <span class="k">"astar"</span>:
+        <span class="k">return</span> cost + estimate, estimate
+    <span class="k">if</span> self.id == <span class="k">"wastar"</span>:
+        <span class="k">return</span> cost + weight * estimate, estimate
+    <span class="k">return</span> estimate, cost   <span class="c"># greedy</span></pre>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3 style="margin-top:0">Why BFS tests the goal early</h3>
+      <p class="note" style="margin-top:0">With unit costs, BFS expands states level by level. When a goal is generated at depth d, nothing shallower is a goal, so it is already optimal. Testing at generation saves expanding the whole last level.</p>
+      <h3>Why A* tests the goal late</h3>
+      <p class="note" style="margin-top:0">A goal found while generating may still have a cheaper route through a state not yet expanded. Only when it is popped with the smallest f is it guaranteed optimal.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Reopening and lazy deletion</h3>
+      <p class="note" style="margin-top:0">When a cheaper path to a known state is found, the engine records the new cost in <code>open_cost</code> and pushes a new heap entry. Old entries stay in the heap and are skipped when popped (their cost no longer matches). A* is allowed to put an already expanded state back on the frontier; Weighted A* and Greedy are not, which is why their bound is weaker. With our consistent heuristics A* never actually needs to reopen, but the code stays correct if it did.</p>
+<pre class="code"><span class="k">if</span> successor <span class="k">not in</span> self.open_cost <span class="k">and not</span> self.strategy.reopen:
+    <span class="k">return</span> True  <span class="c"># expanded already; WA* and Greedy do not reopen</span></pre>
+    </div>
+  </div>
+
+  <h3 style="margin-top:26px">Run all 13 configurations on one puzzle</h3>
+  <p class="sub">The same 13 configurations the benchmark uses: BFS, then A*, Weighted A* (w = 1.5, 2, 3, 5) and Greedy with each heuristic.</p>
+  <div class="controls"><label class="field">Puzzle<select id="cmpPreset"></select></label><button class="primary" id="cmpRun" type="button">Run all</button></div>
+  <div class="card scroll-x"><table id="cmpTable"><tr><td class="note">Choose a puzzle and press Run all.</td></tr></table></div>
+</div></section>
+
+<!-- PUZZLES -->
+<section id="puzzles"><div class="wrap">
+  <h2>Where the 32 puzzles come from</h2>
+  <p class="sub"><code>generator.py</code> and <code>tools/generate_presets.py</code>. We needed puzzles whose shortest solution length is known exactly, so the benchmark can measure "extra moves". The trick is to search backwards from the goal.</p>
+  <div class="steps">
+    <div class="step"><b>Random layout</b><br>Place 7–14 vehicles (X included) on a 6×6 board, with X already at the exit. A fixed seed (<code>246346</code>) makes it reproducible.</div>
+    <div class="step"><b>Explore the component</b><br>Forward BFS finds every position reachable from that layout (capped at 6,500) and which of them are goals.</div>
+    <div class="step"><b>Reverse BFS from all goals</b><br>Starting from every goal at once gives each position its exact distance to the exit. The farthest position is the hardest puzzle that layout can offer.</div>
+    <div class="step"><b>Certify and sort</b><br>A normal forward BFS must confirm the same length. Puzzles go into four tiers by shortest length: under 5, under 10, under 20, 20 and more moves.</div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><p class="note" style="margin:0">Good layouts (depth 8 or more) are kept in a small "elite" list and mutated (remove one to three vehicles, add new ones), a simple local search that helps reach the 20+ move Expert puzzles. Each component is used only once, so no two presets are the same puzzle from different starting points.</p></div>
+    <div class="card"><p class="note" style="margin:0"><code>python -B tools/generate_presets.py --check</code> regenerates the library from the seed and fails if anything differs, so the 32 boards in the report can always be reproduced. The same reverse BFS gives the exact distances the heuristic tests compare against.</p></div>
+  </div>
+</div></section>
+
+<!-- BENCHMARK -->
+<section id="benchmark"><div class="wrap">
+  <h2>The benchmark and what it showed</h2>
+  <p class="sub"><code>tools/benchmark.py</code> runs all 13 configurations on all 32 presets (416 runs) and writes <code>docs/results/</code>: the CSV, <code>summary.md</code> and two charts.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3 style="margin-top:0">How it stays fair</h3>
+      <ul class="note" style="padding-left:18px;margin:0">
+        <li>Same boards, same move model, same state limit (100,000) and time limit (8 s).</li>
+        <li>Same interpreter and the same engine; only the strategy changes.</li>
+        <li>One warm-up run, then the median time of 3 runs, counting solver work only.</li>
+        <li>The script stops with an error if BFS or A* is ever not optimal, if Weighted A* breaks its w × bound, or if repeated runs disagree.</li>
+        <li>Expanded states are the main effort metric; time depends on the machine.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Metrics we record</h3>
+      <ul class="note" style="padding-left:18px;margin:0">
+        <li><b>Solved</b>: found a solution within the limits.</li>
+        <li><b>Solution moves</b> and <b>extra moves</b> over the certified shortest.</li>
+        <li><b>Expanded</b>: states taken off the frontier and expanded.</li>
+        <li><b>Discovered</b>: distinct states ever generated.</li>
+        <li><b>Peak frontier</b>: the largest frontier size, a memory measure.</li>
+        <li><b>Search time</b> in milliseconds.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card scroll-x" style="margin-top:16px">
+    <h3 style="margin-top:0">All 32 puzzles (from <code>docs/results/summary.md</code>)</h3>
+    <table id="benchTable"></table>
+  </div>
+  <div class="grid3" style="margin-top:16px">
+    <div class="card"><b>Heuristics pay off</b><p class="note">A* with blocking cars expands 36% fewer states than BFS on average (508 vs 793), and the blocking chain cuts that to 357, while both stay optimal on all 32.</p></div>
+    <div class="card"><b>The weight is a dial</b><p class="note">Raising w lowers expansions but loses optimality: with blocking cars, shortest found drops from 100% (w = 1.5) to 75% (w = 5). The bound w × shortest was never broken.</p></div>
+    <div class="card"><b>Greedy is fastest, not best</b><p class="note">Fewest expansions (138 with the chain) but up to 4 extra moves, and on Expert puzzles only 25% of its solutions are shortest. A stronger heuristic costs more time per state.</p></div>
+  </div>
+</div></section>
+
+<!-- QUESTIONS -->
+<section id="questions"><div class="wrap">
+  <h2>Questions she might ask, with short answers</h2>
+  <p class="sub">Open one to read a two-or-three-sentence answer that points at the code.</p>
+  <div id="qaList"></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">Built from the project’s own code: <code>python/rushhour/</code>, <code>tools/benchmark.py</code>, <code>tools/generate_presets.py</code> and <code>tests/python/</code>. The interactive searches are a JavaScript port of <code>search.py</code> and <code>heuristics.py</code>; the real app runs the Python itself in the browser.</div></footer>
+
+<script id="presets" type="application/json">[{"id":"beginner-01","name":"First Escape","difficulty":"Beginner","optimalMoves":4,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":0,"axis":"H","length":2},{"id":"A","row":0,"col":2,"axis":"H","length":2},{"id":"B","row":0,"col":4,"axis":"H","length":2},{"id":"C","row":1,"col":3,"axis":"H","length":3},{"id":"D","row":0,"col":0,"axis":"V","length":2},{"id":"E","row":4,"col":0,"axis":"V","length":2},{"id":"F","row":1,"col":2,"axis":"V","length":2},{"id":"G","row":2,"col":3,"axis":"V","length":3},{"id":"H","row":2,"col":4,"axis":"V","length":2}]}},{"id":"beginner-02","name":"Beginner 02","difficulty":"Beginner","optimalMoves":1,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":0,"axis":"H","length":2},{"id":"A","row":1,"col":3,"axis":"H","length":3},{"id":"B","row":3,"col":0,"axis":"H","length":2},{"id":"C","row":3,"col":2,"axis":"H","length":2},{"id":"D","row":4,"col":0,"axis":"H","length":3},{"id":"E","row":4,"col":3,"axis":"H","length":3},{"id":"F","row":5,"col":3,"axis":"H","length":3},{"id":"G","row":0,"col":0,"axis":"V","length":2}]}},{"id":"beginner-03","name":"Beginner 03","difficulty":"Beginner","optimalMoves":1,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":3,"axis":"H","length":2},{"id":"A","row":0,"col":0,"axis":"H","length":3},{"id":"B","row":1,"col":0,"axis":"H","length":2},{"id":"C","row":4,"col":1,"axis":"H","length":2},{"id":"D","row":5,"col":1,"axis":"H","length":3},{"id":"E","row":5,"col":4,"axis":"H","length":2},{"id":"F","row":2,"col":0,"axis":"V","length":2},{"id":"G","row":4,"col":0,"axis":"V","length":2},{"id":"H","row":2,"col":1,"axis":"V","length":2},{"id":"I","row":1,"col":2,"axis":"V","length":3},{"id":"J","row":3,"col":3,"axis":"V","length":2},{"id":"K","row":0,"col":4,"axis":"V","length":2}]}},{"id":"beginner-04","name":"Beginner 04","difficulty":"Beginner","optimalMoves":1,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":3,"axis":"H","length":2},{"id":"A","row":0,"col":2,"axis":"H","length":3},{"id":"B","row":5,"col":0,"axis":"H","length":2},{"id":"C","row":0,"col":1,"axis":"V","length":2},{"id":"D","row":2,"col":1,"axis":"V","length":3},{"id":"E","row":1,"col":2,"axis":"V","length":3},{"id":"F","row":4,"col":2,"axis":"V","length":2},{"id":"G","row":3,"col":3,"axis":"V","length":3},{"id":"H","row":3,"col":4,"axis":"V","length":3}]}},{"id":"beginner-05","name":"Beginner 05","difficulty":"Beginner","optimalMoves":3,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":2,"axis":"H","length":2},{"id":"A","row":3,"col":3,"axis":"H","length":2},{"id":"B","row":5,"col":0,"axis":"H","length":2},{"id":"C","row":0,"col":1,"axis":"V","length":2},{"id":"D","row":2,"col":1,"axis":"V","length":3},{"id":"E","row":3,"col":2,"axis":"V","length":3},{"id":"F","row":4,"col":3,"axis":"V","length":2},{"id":"G","row":1,"col":4,"axis":"V","length":2},{"id":"H","row":4,"col":4,"axis":"V","length":2},{"id":"I","row":2,"col":5,"axis":"V","length":2}]}},{"id":"beginner-06","name":"Beginner 06","difficulty":"Beginner","optimalMoves":3,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":2,"axis":"H","length":2},{"id":"A","row":5,"col":0,"axis":"H","length":2},{"id":"B","row":2,"col":1,"axis":"V","length":3},{"id":"C","row":4,"col":2,"axis":"V","length":2},{"id":"D","row":3,"col":3,"axis":"V","length":3},{"id":"E","row":1,"col":4,"axis":"V","length":2},{"id":"F","row":0,"col":5,"axis":"V","length":3}]}},{"id":"beginner-07","name":"Beginner 07","difficulty":"Beginner","optimalMoves":3,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":3,"axis":"H","length":2},{"id":"A","row":0,"col":0,"axis":"H","length":3},{"id":"B","row":0,"col":4,"axis":"H","length":2},{"id":"C","row":1,"col":0,"axis":"H","length":3},{"id":"D","row":1,"col":4,"axis":"H","length":2},{"id":"E","row":3,"col":3,"axis":"H","length":2},{"id":"F","row":4,"col":2,"axis":"H","length":3},{"id":"G","row":5,"col":4,"axis":"H","length":2},{"id":"H","row":2,"col":0,"axis":"V","length":3},{"id":"I","row":2,"col":1,"axis":"V","length":3},{"id":"J","row":2,"col":2,"axis":"V","length":2},{"id":"K","row":0,"col":3,"axis":"V","length":2},{"id":"L","row":2,"col":5,"axis":"V","length":3}]}},{"id":"beginner-08","name":"Beginner 08","difficulty":"Beginner","optimalMoves":3,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":3,"axis":"H","length":2},{"id":"A","row":0,"col":4,"axis":"H","length":2},{"id":"B","row":1,"col":4,"axis":"H","length":2},{"id":"C","row":3,"col":3,"axis":"H","length":2},{"id":"D","row":4,"col":4,"axis":"H","length":2},{"id":"E","row":5,"col":0,"axis":"H","length":2},{"id":"F","row":5,"col":4,"axis":"H","length":2},{"id":"G","row":0,"col":0,"axis":"V","length":3},{"id":"H","row":3,"col":0,"axis":"V","length":2},{"id":"I","row":0,"col":1,"axis":"V","length":3},{"id":"J","row":0,"col":2,"axis":"V","length":3},{"id":"K","row":3,"col":2,"axis":"V","length":3},{"id":"L","row":2,"col":5,"axis":"V","length":2}]}},{"id":"intermediate-01","name":"Intermediate 01","difficulty":"Intermediate","optimalMoves":5,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":0,"axis":"H","length":2},{"id":"A","row":0,"col":3,"axis":"H","length":3},{"id":"B","row":1,"col":2,"axis":"H","length":2},{"id":"C","row":4,"col":2,"axis":"H","length":2},{"id":"D","row":4,"col":1,"axis":"V","length":2},{"id":"E","row":2,"col":3,"axis":"V","length":2},{"id":"F","row":1,"col":5,"axis":"V","length":2}]}},{"id":"intermediate-02","name":"Intermediate 02","difficulty":"Intermediate","optimalMoves":5,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":0,"axis":"H","length":2},{"id":"A","row":0,"col":0,"axis":"H","length":3},{"id":"B","row":1,"col":3,"axis":"H","length":3},{"id":"C","row":5,"col":1,"axis":"H","length":2},{"id":"D","row":5,"col":3,"axis":"H","length":2},{"id":"E","row":1,"col":2,"axis":"V","length":2},{"id":"F","row":2,"col":3,"axis":"V","length":3},{"id":"G","row":4,"col":5,"axis":"V","length":2}]}},{"id":"intermediate-03","name":"Intermediate 03","difficulty":"Intermediate","optimalMoves":5,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":2,"axis":"H","length":2},{"id":"B","row":0,"col":4,"axis":"H","length":2},{"id":"C","row":1,"col":4,"axis":"H","length":2},{"id":"D","row":3,"col":3,"axis":"H","length":2},{"id":"E","row":5,"col":0,"axis":"H","length":3},{"id":"F","row":5,"col":3,"axis":"H","length":2},{"id":"G","row":1,"col":0,"axis":"V","length":2},{"id":"H","row":3,"col":0,"axis":"V","length":2},{"id":"I","row":2,"col":5,"axis":"V","length":2},{"id":"J","row":4,"col":5,"axis":"V","length":2}]}},{"id":"intermediate-04","name":"Intermediate 04","difficulty":"Intermediate","optimalMoves":6,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":0,"axis":"H","length":2},{"id":"A","row":0,"col":2,"axis":"H","length":2},{"id":"B","row":0,"col":4,"axis":"H","length":2},{"id":"C","row":1,"col":3,"axis":"H","length":3},{"id":"D","row":3,"col":0,"axis":"H","length":2},{"id":"E","row":5,"col":3,"axis":"H","length":3},{"id":"F","row":4,"col":0,"axis":"V","length":2},{"id":"G","row":0,"col":1,"axis":"V","length":2},{"id":"H","row":2,"col":3,"axis":"V","length":3},{"id":"I","row":2,"col":5,"axis":"V","length":2}]}},{"id":"intermediate-05","name":"Intermediate 05","difficulty":"Intermediate","optimalMoves":8,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":4,"axis":"H","length":2},{"id":"B","row":1,"col":0,"axis":"H","length":2},{"id":"C","row":3,"col":3,"axis":"H","length":2},{"id":"D","row":5,"col":1,"axis":"H","length":3},{"id":"E","row":5,"col":4,"axis":"H","length":2},{"id":"F","row":2,"col":0,"axis":"V","length":2},{"id":"G","row":4,"col":0,"axis":"V","length":2},{"id":"H","row":0,"col":3,"axis":"V","length":3},{"id":"I","row":1,"col":5,"axis":"V","length":2}]}},{"id":"intermediate-06","name":"Intermediate 06","difficulty":"Intermediate","optimalMoves":8,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":0,"axis":"H","length":2},{"id":"B","row":3,"col":0,"axis":"H","length":2},{"id":"C","row":3,"col":2,"axis":"H","length":2},{"id":"D","row":4,"col":1,"axis":"H","length":2},{"id":"E","row":4,"col":3,"axis":"H","length":2},{"id":"F","row":5,"col":3,"axis":"H","length":3},{"id":"G","row":1,"col":0,"axis":"V","length":2},{"id":"H","row":4,"col":0,"axis":"V","length":2},{"id":"I","row":0,"col":2,"axis":"V","length":2},{"id":"J","row":0,"col":3,"axis":"V","length":3},{"id":"K","row":2,"col":4,"axis":"V","length":2}]}},{"id":"intermediate-07","name":"Intermediate 07","difficulty":"Intermediate","optimalMoves":8,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":0,"axis":"H","length":2},{"id":"A","row":0,"col":0,"axis":"H","length":2},{"id":"B","row":0,"col":2,"axis":"H","length":2},{"id":"C","row":0,"col":4,"axis":"H","length":2},{"id":"D","row":1,"col":2,"axis":"H","length":2},{"id":"E","row":1,"col":4,"axis":"H","length":2},{"id":"F","row":5,"col":2,"axis":"H","length":2},{"id":"G","row":5,"col":4,"axis":"H","length":2},{"id":"H","row":3,"col":1,"axis":"V","length":3},{"id":"I","row":2,"col":2,"axis":"V","length":2},{"id":"J","row":2,"col":4,"axis":"V","length":2},{"id":"K","row":2,"col":5,"axis":"V","length":3}]}},{"id":"intermediate-08","name":"Intermediate 08","difficulty":"Intermediate","optimalMoves":8,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":0,"axis":"H","length":2},{"id":"B","row":0,"col":2,"axis":"H","length":2},{"id":"C","row":1,"col":3,"axis":"H","length":3},{"id":"D","row":3,"col":1,"axis":"H","length":2},{"id":"E","row":5,"col":3,"axis":"H","length":3},{"id":"F","row":1,"col":0,"axis":"V","length":2},{"id":"G","row":3,"col":0,"axis":"V","length":3},{"id":"H","row":2,"col":3,"axis":"V","length":3},{"id":"I","row":2,"col":5,"axis":"V","length":2}]}},{"id":"advanced-01","name":"Advanced 01","difficulty":"Advanced","optimalMoves":10,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":2,"axis":"H","length":2},{"id":"B","row":0,"col":4,"axis":"H","length":2},{"id":"C","row":1,"col":0,"axis":"H","length":3},{"id":"D","row":3,"col":4,"axis":"H","length":2},{"id":"E","row":5,"col":3,"axis":"H","length":3},{"id":"F","row":2,"col":0,"axis":"V","length":2},{"id":"G","row":4,"col":0,"axis":"V","length":2},{"id":"H","row":1,"col":3,"axis":"V","length":3},{"id":"I","row":1,"col":4,"axis":"V","length":2}]}},{"id":"advanced-02","name":"Advanced 02","difficulty":"Advanced","optimalMoves":10,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":2,"axis":"H","length":2},{"id":"B","row":0,"col":4,"axis":"H","length":2},{"id":"C","row":1,"col":0,"axis":"H","length":3},{"id":"D","row":3,"col":4,"axis":"H","length":2},{"id":"E","row":5,"col":3,"axis":"H","length":3},{"id":"F","row":2,"col":0,"axis":"V","length":2},{"id":"G","row":4,"col":0,"axis":"V","length":2},{"id":"H","row":1,"col":3,"axis":"V","length":3},{"id":"I","row":1,"col":5,"axis":"V","length":2}]}},{"id":"advanced-03","name":"Advanced 03","difficulty":"Advanced","optimalMoves":10,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":3,"axis":"H","length":2},{"id":"A","row":0,"col":3,"axis":"H","length":2},{"id":"B","row":1,"col":2,"axis":"H","length":3},{"id":"C","row":3,"col":1,"axis":"H","length":3},{"id":"D","row":4,"col":2,"axis":"H","length":2},{"id":"E","row":5,"col":2,"axis":"H","length":2},{"id":"F","row":5,"col":4,"axis":"H","length":2},{"id":"G","row":1,"col":0,"axis":"V","length":2},{"id":"H","row":3,"col":0,"axis":"V","length":3},{"id":"I","row":4,"col":1,"axis":"V","length":2},{"id":"J","row":3,"col":4,"axis":"V","length":2},{"id":"K","row":0,"col":5,"axis":"V","length":2},{"id":"L","row":2,"col":5,"axis":"V","length":3}]}},{"id":"advanced-04","name":"Advanced 04","difficulty":"Advanced","optimalMoves":11,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":0,"axis":"H","length":2},{"id":"A","row":0,"col":2,"axis":"H","length":2},{"id":"B","row":0,"col":4,"axis":"H","length":2},{"id":"C","row":1,"col":1,"axis":"H","length":3},{"id":"D","row":5,"col":2,"axis":"H","length":2},{"id":"E","row":5,"col":4,"axis":"H","length":2},{"id":"F","row":0,"col":0,"axis":"V","length":2},{"id":"G","row":3,"col":1,"axis":"V","length":3},{"id":"H","row":2,"col":2,"axis":"V","length":2},{"id":"I","row":1,"col":4,"axis":"V","length":2},{"id":"J","row":3,"col":4,"axis":"V","length":2},{"id":"K","row":1,"col":5,"axis":"V","length":3}]}},{"id":"advanced-05","name":"Advanced 05","difficulty":"Advanced","optimalMoves":11,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":4,"axis":"H","length":2},{"id":"B","row":3,"col":1,"axis":"H","length":2},{"id":"C","row":3,"col":3,"axis":"H","length":2},{"id":"D","row":5,"col":3,"axis":"H","length":3},{"id":"E","row":1,"col":0,"axis":"V","length":2},{"id":"F","row":3,"col":0,"axis":"V","length":2},{"id":"G","row":0,"col":1,"axis":"V","length":2},{"id":"H","row":4,"col":2,"axis":"V","length":2},{"id":"I","row":0,"col":3,"axis":"V","length":3}]}},{"id":"advanced-06","name":"Advanced 06","difficulty":"Advanced","optimalMoves":13,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":0,"axis":"H","length":2},{"id":"A","row":0,"col":3,"axis":"H","length":3},{"id":"B","row":1,"col":4,"axis":"H","length":2},{"id":"C","row":4,"col":1,"axis":"H","length":2},{"id":"D","row":5,"col":1,"axis":"H","length":2},{"id":"E","row":5,"col":3,"axis":"H","length":2},{"id":"F","row":0,"col":0,"axis":"V","length":2},{"id":"G","row":4,"col":0,"axis":"V","length":2},{"id":"H","row":0,"col":1,"axis":"V","length":2},{"id":"I","row":0,"col":2,"axis":"V","length":3},{"id":"J","row":3,"col":3,"axis":"V","length":2},{"id":"K","row":3,"col":4,"axis":"V","length":2}]}},{"id":"advanced-07","name":"Advanced 07","difficulty":"Advanced","optimalMoves":17,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":2,"axis":"H","length":2},{"id":"A","row":0,"col":0,"axis":"H","length":2},{"id":"B","row":0,"col":4,"axis":"H","length":2},{"id":"C","row":1,"col":0,"axis":"H","length":2},{"id":"D","row":5,"col":0,"axis":"H","length":2},{"id":"E","row":5,"col":2,"axis":"H","length":2},{"id":"F","row":2,"col":0,"axis":"V","length":2},{"id":"G","row":2,"col":1,"axis":"V","length":3},{"id":"H","row":0,"col":2,"axis":"V","length":2},{"id":"I","row":2,"col":4,"axis":"V","length":2},{"id":"J","row":4,"col":4,"axis":"V","length":2},{"id":"K","row":3,"col":5,"axis":"V","length":3}]}},{"id":"advanced-08","name":"Advanced 08","difficulty":"Advanced","optimalMoves":18,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":0,"axis":"H","length":2},{"id":"B","row":3,"col":1,"axis":"H","length":2},{"id":"C","row":3,"col":4,"axis":"H","length":2},{"id":"D","row":4,"col":4,"axis":"H","length":2},{"id":"E","row":5,"col":3,"axis":"H","length":3},{"id":"F","row":1,"col":0,"axis":"V","length":2},{"id":"G","row":3,"col":0,"axis":"V","length":2},{"id":"H","row":4,"col":2,"axis":"V","length":2},{"id":"I","row":2,"col":3,"axis":"V","length":3},{"id":"J","row":0,"col":4,"axis":"V","length":2}]}},{"id":"expert-01","name":"Expert 01","difficulty":"Expert","optimalMoves":20,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":0,"axis":"H","length":3},{"id":"B","row":1,"col":0,"axis":"H","length":2},{"id":"C","row":4,"col":3,"axis":"H","length":2},{"id":"D","row":5,"col":4,"axis":"H","length":2},{"id":"E","row":2,"col":0,"axis":"V","length":2},{"id":"F","row":4,"col":0,"axis":"V","length":2},{"id":"G","row":4,"col":2,"axis":"V","length":2},{"id":"H","row":0,"col":3,"axis":"V","length":3},{"id":"I","row":0,"col":4,"axis":"V","length":3},{"id":"J","row":0,"col":5,"axis":"V","length":2},{"id":"K","row":2,"col":5,"axis":"V","length":3}]}},{"id":"expert-02","name":"Expert 02","difficulty":"Expert","optimalMoves":21,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":3,"axis":"H","length":2},{"id":"A","row":1,"col":2,"axis":"H","length":2},{"id":"B","row":5,"col":4,"axis":"H","length":2},{"id":"C","row":0,"col":0,"axis":"V","length":2},{"id":"D","row":2,"col":0,"axis":"V","length":2},{"id":"E","row":0,"col":1,"axis":"V","length":2},{"id":"F","row":2,"col":1,"axis":"V","length":2},{"id":"G","row":2,"col":2,"axis":"V","length":2},{"id":"H","row":4,"col":2,"axis":"V","length":2},{"id":"I","row":3,"col":3,"axis":"V","length":3},{"id":"J","row":0,"col":4,"axis":"V","length":2},{"id":"K","row":0,"col":5,"axis":"V","length":2},{"id":"L","row":2,"col":5,"axis":"V","length":3}]}},{"id":"expert-03","name":"Expert 03","difficulty":"Expert","optimalMoves":23,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":3,"axis":"H","length":3},{"id":"B","row":1,"col":3,"axis":"H","length":3},{"id":"C","row":3,"col":1,"axis":"H","length":2},{"id":"D","row":5,"col":2,"axis":"H","length":3},{"id":"E","row":1,"col":0,"axis":"V","length":2},{"id":"F","row":3,"col":0,"axis":"V","length":2},{"id":"G","row":4,"col":1,"axis":"V","length":2},{"id":"H","row":0,"col":2,"axis":"V","length":2},{"id":"I","row":2,"col":3,"axis":"V","length":3},{"id":"J","row":3,"col":4,"axis":"V","length":2}]}},{"id":"expert-04","name":"Expert 04","difficulty":"Expert","optimalMoves":23,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":2,"axis":"H","length":2},{"id":"A","row":1,"col":3,"axis":"H","length":3},{"id":"B","row":3,"col":1,"axis":"H","length":2},{"id":"C","row":4,"col":4,"axis":"H","length":2},{"id":"D","row":5,"col":0,"axis":"H","length":3},{"id":"E","row":0,"col":0,"axis":"V","length":2},{"id":"F","row":2,"col":0,"axis":"V","length":2},{"id":"G","row":0,"col":2,"axis":"V","length":2},{"id":"H","row":3,"col":3,"axis":"V","length":3},{"id":"I","row":2,"col":4,"axis":"V","length":2},{"id":"J","row":2,"col":5,"axis":"V","length":2}]}},{"id":"expert-05","name":"Expert 05","difficulty":"Expert","optimalMoves":23,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":2,"axis":"H","length":2},{"id":"A","row":0,"col":3,"axis":"H","length":3},{"id":"B","row":1,"col":3,"axis":"H","length":3},{"id":"C","row":3,"col":1,"axis":"H","length":2},{"id":"D","row":4,"col":4,"axis":"H","length":2},{"id":"E","row":5,"col":0,"axis":"H","length":3},{"id":"F","row":0,"col":0,"axis":"V","length":2},{"id":"G","row":2,"col":0,"axis":"V","length":2},{"id":"H","row":0,"col":2,"axis":"V","length":2},{"id":"I","row":3,"col":3,"axis":"V","length":3},{"id":"J","row":2,"col":4,"axis":"V","length":2}]}},{"id":"expert-06","name":"Expert 06","difficulty":"Expert","optimalMoves":23,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":3,"axis":"H","length":3},{"id":"B","row":1,"col":3,"axis":"H","length":3},{"id":"C","row":3,"col":1,"axis":"H","length":2},{"id":"D","row":4,"col":4,"axis":"H","length":2},{"id":"E","row":5,"col":2,"axis":"H","length":3},{"id":"F","row":1,"col":0,"axis":"V","length":2},{"id":"G","row":3,"col":0,"axis":"V","length":2},{"id":"H","row":4,"col":1,"axis":"V","length":2},{"id":"I","row":0,"col":2,"axis":"V","length":2},{"id":"J","row":2,"col":3,"axis":"V","length":3},{"id":"K","row":2,"col":4,"axis":"V","length":2}]}},{"id":"expert-07","name":"Expert 07","difficulty":"Expert","optimalMoves":23,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":0,"col":3,"axis":"H","length":3},{"id":"B","row":1,"col":3,"axis":"H","length":3},{"id":"C","row":3,"col":1,"axis":"H","length":2},{"id":"D","row":4,"col":4,"axis":"H","length":2},{"id":"E","row":5,"col":2,"axis":"H","length":3},{"id":"F","row":1,"col":0,"axis":"V","length":2},{"id":"G","row":3,"col":0,"axis":"V","length":2},{"id":"H","row":4,"col":1,"axis":"V","length":2},{"id":"I","row":0,"col":2,"axis":"V","length":2},{"id":"J","row":2,"col":3,"axis":"V","length":3},{"id":"K","row":2,"col":5,"axis":"V","length":2}]}},{"id":"expert-08","name":"Expert 08","difficulty":"Expert","optimalMoves":24,"board":{"rows":6,"cols":6,"vehicles":[{"id":"X","row":2,"col":1,"axis":"H","length":2},{"id":"A","row":1,"col":3,"axis":"H","length":3},{"id":"B","row":3,"col":1,"axis":"H","length":2},{"id":"C","row":5,"col":2,"axis":"H","length":3},{"id":"D","row":1,"col":0,"axis":"V","length":2},{"id":"E","row":3,"col":0,"axis":"V","length":2},{"id":"F","row":4,"col":1,"axis":"V","length":2},{"id":"G","row":0,"col":2,"axis":"V","length":2},{"id":"H","row":2,"col":3,"axis":"V","length":3},{"id":"I","row":3,"col":4,"axis":"V","length":2},{"id":"J","row":4,"col":5,"axis":"V","length":2}]}}]</script>
+<script id="core">
+"use strict";
+/* ---------- Port of board.py ---------- */
+function makeBoard(wire){
+  const vehicles = wire.vehicles.map(v => ({id:v.id, axis:v.axis, length:v.length, lane: v.axis==="H"? v.row : v.col}));
+  const initial = wire.vehicles.map(v => v.axis==="H"? v.col : v.row).join("");
+  const order = vehicles.map((_,i)=>i).sort((a,b)=> vehicles[a].id < vehicles[b].id ? -1 : vehicles[a].id > vehicles[b].id ? 1 : 0);
+  const targetIndex = vehicles.findIndex(v=>v.id==="X");
+  return {rows:wire.rows, cols:wire.cols, vehicles, initial, order, targetIndex};
+}
+function along(b,v){ return v.axis==="H"? b.cols : b.rows; }
+function cellsAt(b,i,anchor){
+  const v=b.vehicles[i], out=[];
+  for(let k=0;k<v.length;k++) out.push(v.axis==="H"? v.lane*b.cols+anchor+k : (anchor+k)*b.cols+v.lane);
+  return out;
+}
+function grid(b,s){
+  const g=new Int8Array(b.rows*b.cols).fill(-1);
+  for(let i=0;i<b.vehicles.length;i++) for(const c of cellsAt(b,i,+s[i])) g[c]=i;
+  return g;
+}
+function atGoal(b,s){ return +s[b.targetIndex] + b.vehicles[b.targetIndex].length === b.cols; }
+function blockerIndices(b,s){
+  const t=b.vehicles[b.targetIndex], start=+s[b.targetIndex]+t.length, corridor=new Set();
+  for(let c=start;c<b.cols;c++) corridor.add(t.lane*b.cols+c);
+  return b.order.filter(i => cellsAt(b,i,+s[i]).some(c=>corridor.has(c)));
+}
+function successors(b,s){
+  const g=grid(b,s), out=[];
+  for(const i of b.order){
+    const v=b.vehicles[i], a=+s[i], max=along(b,v)-v.length;
+    for(const dir of [-1,1]){
+      let d=a+dir;
+      while(d>=0 && d<=max && cellsAt(b,i,d).every(c=>g[c]===-1||g[c]===i)){
+        out.push([s.slice(0,i)+d+s.slice(i+1), i, d-a]);
+        d+=dir;
+      }
+    }
+  }
+  return out;
+}
+/* ---------- Port of heuristics.py ---------- */
+function hBlockers(b,s){ return atGoal(b,s)? 0 : 1+blockerIndices(b,s).length; }
+function escapeObstacles(b,s,index){
+  const v=b.vehicles[index];
+  if(v.axis!=="V") return [];
+  const row=b.vehicles[b.targetIndex].lane, top=+s[index], L=v.length, spans=[];
+  const span=(r0,r1)=>{const set=new Set(); for(let r=r0;r<=r1;r++) set.add(r*b.cols+v.lane); return set;};
+  if(row-L>=0 && top>row-L) spans.push(span(row-L, top-1));
+  if(row+L<b.rows) spans.push(span(top+L, row+L));
+  return spans.map(sp=>{
+    const set=new Set();
+    for(let o=0;o<b.vehicles.length;o++) if(o!==index && cellsAt(b,o,+s[o]).some(c=>sp.has(c))) set.add(o);
+    return set;
+  });
+}
+function chainDetail(b,s){
+  if(atGoal(b,s)) return {h:0, blocking:[], extra:[]};
+  const blocking=blockerIndices(b,s), counted=new Set(blocking); counted.add(b.targetIndex);
+  const choices=[];
+  for(const i of blocking){
+    const options=escapeObstacles(b,s,i).map(set=>new Set([...set].filter(x=>!counted.has(x))));
+    if(options.length) choices.push(options);
+  }
+  let best=null;
+  (function rec(k,acc){
+    if(k===choices.length){ if(best===null||acc.size<best.size) best=new Set(acc); return; }
+    for(const opt of choices[k]) rec(k+1,new Set([...acc,...opt]));
+  })(0,new Set());
+  const extra=best? [...best] : [];
+  return {h:1+blocking.length+extra.length, blocking, extra};
+}
+function hChain(b,s){ return chainDetail(b,s).h; }
+const HEURISTICS={blockers:hBlockers, blocking_chain:hChain};
+/* ---------- Port of search.py ---------- */
+const STRATEGIES={bfs:{informed:false,reopen:false},astar:{informed:true,reopen:true},wastar:{informed:true,reopen:false},greedy:{informed:true,reopen:false}};
+function priority(algo,g,h,w){
+  if(algo==="astar") return [g+h,h];
+  if(algo==="wastar") return [g+w*h,h];
+  return [h,g];
+}
+function less(a,b){ return a[0]!==b[0]? a[0]<b[0] : a[1]!==b[1]? a[1]<b[1] : a[2]<b[2]; }
+function heapPush(h,e){ h.push(e); let i=h.length-1; while(i>0){const p=(i-1)>>1; if(!less(h[i],h[p])) break; [h[i],h[p]]=[h[p],h[i]]; i=p;} }
+function heapPop(h){ const top=h[0], last=h.pop(); if(h.length){ h[0]=last; let i=0; for(;;){const l=2*i+1,r=l+1; let m=i; if(l<h.length&&less(h[l],h[m])) m=l; if(r<h.length&&less(h[r],h[m])) m=r; if(m===i) break; [h[i],h[m]]=[h[m],h[i]]; i=m;} } return top; }
+const STATE_LIMIT=100000;
+class Engine{
+  constructor(board,algo,heur="blockers",weight=2){
+    this.b=board; this.algo=algo; this.st=STRATEGIES[algo];
+    this.est=this.st.informed? HEURISTICS[heur] : null; this.w=algo==="wastar"? weight : null;
+    this.status="ready"; this.current=board.initial; this.currentCost=0; this.expanded=0; this.peak=1;
+    this.queue=[]; this.qhead=0; this.heap=[]; this.openCost=new Map(); this.seq=0; this.nodes=new Map(); this.moves=null;
+    const root={id:0,cost:0,h:this.estimate(board.initial),parent:null,vehicle:0,delta:0};
+    this.nodes.set(board.initial,root); this.push(board.initial,root);
+    if(atGoal(board,board.initial)){ this.pop(); this.finish("solved",board.initial); }
+  }
+  get usesHeap(){ return this.st.informed; }
+  estimate(s){ return this.est? this.est(this.b,s) : null; }
+  frontierSize(){ return this.usesHeap? this.openCost.size : this.queue.length-this.qhead; }
+  push(s,node){
+    if(!this.usesHeap){ this.queue.push(s); return; }
+    this.seq++; this.openCost.set(s,node.cost);
+    const k=priority(this.algo,node.cost,node.h,this.w);
+    heapPush(this.heap,[k[0],k[1],this.seq,s,node.cost]);
+  }
+  pop(){
+    if(!this.usesHeap) return this.queue[this.qhead++];
+    while(this.heap.length){ const e=heapPop(this.heap); if(this.openCost.get(e[3])===e[4]){ this.openCost.delete(e[3]); return e[3]; } }
+    throw new Error("frontier lost its next state");
+  }
+  pathTo(s){ const out=[]; let n=this.nodes.get(s), cur=s; while(n){ out.push(cur); cur=n.parent; n=cur===null? null : this.nodes.get(cur);} return out.reverse(); }
+  finish(status,goal){
+    this.finalFrontier=this.frontierSize(); this.peak=Math.max(this.peak,this.finalFrontier);
+    this.status=status; this.discovered=this.nodes.size;
+    if(goal!==undefined){ this.path=this.pathTo(goal); this.moves=this.path.length-1; }
+  }
+  discover(state,succ,vehicle,delta,cost,log){
+    const known=this.nodes.get(succ); let id,h;
+    if(known){
+      if(!this.usesHeap || known.cost<=cost){ log.skipped++; return true; }
+      if(!this.openCost.has(succ) && !this.st.reopen){ log.skipped++; return true; }
+      id=known.id; h=known.h; log.improved++;
+    } else {
+      id=this.nodes.size;
+      if(id>=STATE_LIMIT){ this.finish("limited"); return false; }
+      h=this.estimate(succ); log.added++;
+    }
+    const node={id,cost,h,parent:state,vehicle,delta};
+    this.nodes.set(succ,node); this.push(succ,node); return true;
+  }
+  step(){
+    const log={added:0,improved:0,skipped:0,generated:0,phase:"loop"};
+    if(this.status==="solved"||this.status==="unsolvable"||this.status==="limited") return null;
+    const state=this.pop(); this.current=state; const n=this.nodes.get(state); this.currentCost=n.cost;
+    log.state=state; log.id=n.id; log.g=n.cost; log.h=n.h;
+    if(this.usesHeap) log.f=priority(this.algo,n.cost,n.h,this.w)[0];
+    if(atGoal(this.b,state)){ this.finish("solved",state); log.phase="goalsel"; return log; }
+    this.status="running"; this.expanded++;
+    const cost=n.cost+1;
+    for(const [succ,v,d] of successors(this.b,state)){
+      log.generated++;
+      if(!this.discover(state,succ,v,d,cost,log)){ log.phase="limited"; return log; }
+      if(!this.usesHeap && atGoal(this.b,succ)){ this.current=succ; this.currentCost=cost; this.finish("solved",succ); log.phase="goalgen"; return log; }
+    }
+    if(!this.frontierSize()){ this.finish("unsolvable"); log.phase="empty"; return log; }
+    this.peak=Math.max(this.peak,this.frontierSize());
+    if(this.usesHeap && this.heap.length>Math.max(64,2*this.openCost.size)) this.heap=this.heap.filter(e=>this.openCost.get(e[3])===e[4]).sort((a,b)=>less(a,b)?-1:1);
+    return log;
+  }
+  done(){ return this.status==="solved"||this.status==="unsolvable"||this.status==="limited"; }
+  run(){ while(!this.done()) this.step(); return this; }
+  summary(){ return {status:this.status, moves:this.moves, expanded:this.expanded, discovered:this.done()? this.discovered : this.nodes.size, peak:this.peak}; }
+  frontierPreview(k){
+    if(!this.usesHeap) return this.queue.slice(this.qhead,this.qhead+k).map(s=>{const n=this.nodes.get(s); return {s,id:n.id,g:n.cost,h:null,key:null};});
+    const live=this.heap.filter(e=>this.openCost.get(e[3])===e[4]).sort((a,b)=>less(a,b)?-1:1).slice(0,k);
+    return live.map(e=>{const n=this.nodes.get(e[3]); return {s:e[3],id:n.id,g:n.cost,h:n.h,key:e[0]};});
+  }
+}
+function exactDistance(b,s,limit=20000){
+  if(atGoal(b,s)) return 0;
+  const seen=new Set([s]); let frontier=[s], depth=0;
+  while(frontier.length){
+    depth++; const next=[];
+    for(const x of frontier) for(const [y] of successors(b,x)){
+      if(seen.has(y)) continue; if(atGoal(b,y)) return depth;
+      seen.add(y); next.push(y); if(seen.size>limit) return null;
+    }
+    frontier=next;
+  }
+  return Infinity;
+}
+</script>
+<script id="ui">
+"use strict";
+const PRESETS=JSON.parse(document.getElementById("presets").textContent);
+const COLORS=["#9fc29a","#e5b85c","#8fb3d9","#c79bd1","#d99a7e","#6fa9a5","#c8c27a","#a3a8d6","#e0a3b0","#93c7b4","#d4b48c","#b5c98f","#9bb8c9","#cfa2c4"];
+const $=id=>document.getElementById(id);
+function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v);}for(const k of kids)e.append(k);return e;}
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Module map ---------- */
+const MODULES=[
+ {file:"board.py",tag:"problem model",what:"Rules, state encoding, goal test, legal moves",
+  points:["<code>Board.from_wire</code> (line 42) validates a board: sizes 4–10, cars 2–4 long, no overlaps, X horizontal.","<code>successors</code> (line 129) yields every legal slide as (new state, vehicle, distance).","<code>at_goal</code> (line 106) checks that X touches the exit; <code>blocker_indices</code> (line 121) finds cars in X’s path."],
+  say:"board.py is the problem definition: states, actions, transition and goal test."},
+ {file:"heuristics.py",tag:"knowledge",what:"Two admissible, consistent estimates of moves left",
+  points:["<code>blockers</code> (line 12): 1 + distinct cars between X and the exit.","<code>blocking_chain</code> (line 49): adds the fewest extra cars that must move so each blocker can leave X’s row.","Both are checked against exact distances on every reachable state of every preset."],
+  say:"Both heuristics count distinct cars that must each move at least once, so they cannot overestimate."},
+ {file:"search.py",tag:"the AI core",what:"BFS, A*, Weighted A* and Greedy in one engine",
+  points:["<code>Strategy</code> (line 29) holds the priority function and whether reopening is allowed.","<code>_step</code> (line 199) is one expansion: pop, goal test, generate successors, update the frontier.","<code>_discover</code> (line 176) handles new states, cheaper paths and the no-reopen rule.","Limits: 100,000 states, 8 seconds. Hitting one is reported as \"limited\", never as \"unsolvable\"."],
+  say:"One engine, four strategies: only the frontier ordering and the reopening rule change, which makes the comparison fair."},
+ {file:"generator.py",tag:"test data",what:"Builds puzzles with a known shortest solution",
+  points:["<code>rank_component</code> (line 71) explores a layout, then runs a reverse BFS from every goal to get exact distances.","<code>difficulty_for</code> (line 30) maps shortest length to a tier.","<code>tools/generate_presets.py</code> uses it with seed 246346 to build the 32 presets."],
+  say:"We generate puzzles backwards from the goal, so every preset’s optimal length is known and certified by BFS."},
+ {file:"tools/benchmark.py",tag:"experiment",what:"Runs 13 configurations × 32 puzzles",
+  points:["<code>configurations</code> (line 34): BFS, then A*, WA* (w = 1.5, 2, 3, 5) and Greedy for each heuristic.","<code>run</code> (line 49): warm-up, then the median of 3 timed runs; it fails if repeated runs disagree.","<code>collect</code> (line 62) stops with an error if a guarantee is broken."],
+  say:"The benchmark checks the theory while it measures: if BFS or A* were not optimal, it would stop."},
+ {file:"trace.py",tag:"explanation",what:"A small sample of the search tree",
+  points:["Keeps the first 48 discovered states and the last 16 states on the path to the current one.","Used only to draw the search tree in the app; it does not affect the search."],
+  say:"trace.py just records a bounded slice of the tree so we can show the search, without changing it."},
+ {file:"tests/python/",tag:"evidence",what:"Unit tests for rules, heuristics and guarantees",
+  points:["<code>test_heuristics.py</code>: admissible and consistent on every reachable state; the chain dominates blockers.","<code>test_search.py</code>: every algorithm keeps its guarantee on all presets; BFS tests the goal at generation.","<code>test_generator.py</code>: seeded random boards reproduce and are certified; <code>rank_component</code> finds the farthest position."],
+  say:"Every claim in our report about optimality and admissibility is backed by a test."},
+ {file:"bridge.py",tag:"glue",what:"JSON calls from the browser into the solver",
+  points:["Turns the app’s requests into <code>SearchEngine</code> calls and returns frames to draw.","Pure plumbing; no AI logic lives here."],
+  say:"bridge.py only connects the interface to the solver."}
+];
+function renderModules(sel=2){
+  const map=$("modMap"); map.textContent="";
+  MODULES.forEach((m,i)=>{
+    const b=el("button",{type:"button",class:"mod","aria-pressed":String(i===sel),onclick:()=>renderModules(i)},
+      el("span",{class:"tag",text:m.tag}),el("span",{class:"file",text:m.file}),el("span",{class:"what",text:m.what}));
+    map.append(b);
+  });
+  const m=MODULES[sel], d=$("modDetail");
+  d.innerHTML=`<h3 style="margin-top:0" class="mono">${m.file}</h3><ul>${m.points.map(p=>`<li>${p}</li>`).join("")}</ul><div class="say"><b>Say it like this</b>${m.say}</div>`;
+}
+renderModules();
+
+/* ---------- Board drawing ---------- */
+function drawBoard(tray,b,s,opts={}){
+  tray.textContent="";
+  const cells=el("div",{class:"cells"});
+  cells.style.gridTemplateColumns=`repeat(${b.cols},1fr)`;
+  cells.style.gridTemplateRows=`repeat(${b.rows},1fr)`;
+  cells.style.aspectRatio=`${b.cols}/${b.rows}`;
+  for(let k=0;k<b.rows*b.cols;k++) cells.append(el("div",{class:"cell"}));
+  const W=100/b.cols, H=100/b.rows, t=b.vehicles[b.targetIndex];
+  const exit=el("div",{class:"exit","aria-hidden":"true"}); exit.style.top=`calc(${t.lane*H}% + 4px)`; exit.style.height=`calc(${H}% - 8px)`;
+  cells.append(exit);
+  const blk=new Set(opts.blockers||[]), chain=new Set(opts.chain||[]);
+  b.vehicles.forEach((v,i)=>{
+    const a=+s[i], r=v.axis==="H"?v.lane:a, c=v.axis==="H"?a:v.lane;
+    const w=v.axis==="H"?v.length:1, h=v.axis==="H"?1:v.length;
+    const isT=i===b.targetIndex;
+    const node=el("div",{class:"veh"+(isT?" target":"")+(blk.has(i)?" blk":"")+(chain.has(i)?" chain":"")+(opts.sel===i?" sel":""),text:v.id});
+    Object.assign(node.style,{left:`calc(${c*W}% + 3px)`,top:`calc(${r*H}% + 3px)`,width:`calc(${w*W}% - 6px)`,height:`calc(${h*H}% - 6px)`,background:isT?"var(--red)":COLORS[(v.id.charCodeAt(0)-65)%COLORS.length]});
+    if(opts.onPick){ node.classList.add("clickable"); node.tabIndex=0; node.setAttribute("role","button"); node.setAttribute("aria-label",`Vehicle ${v.id}${blk.has(i)?", blocker":""}`);
+      node.addEventListener("click",()=>opts.onPick(i)); node.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();opts.onPick(i);}}); }
+    else node.setAttribute("aria-hidden","true");
+    cells.append(node);
+  });
+  for(const g of opts.ghosts||[]){
+    const v=b.vehicles[g.i], a=g.anchor, r=v.axis==="H"?v.lane:a, c=v.axis==="H"?a:v.lane;
+    const w=v.axis==="H"?v.length:1, h=v.axis==="H"?1:v.length;
+    const gb=el("button",{type:"button",class:"ghost",style:`justify-content:${g.delta<0?"flex-start":"flex-end"};align-items:${g.delta<0?"flex-start":"flex-end"};padding:3px 6px`,"aria-label":`Slide ${v.id} by ${g.delta>0?"+":""}${g.delta}`,text:(g.delta>0?"+":"")+g.delta});
+    Object.assign(gb.style,{left:`calc(${c*W}% + 3px)`,top:`calc(${r*H}% + 3px)`,width:`calc(${w*W}% - 6px)`,height:`calc(${h*H}% - 6px)`});
+    gb.addEventListener("click",()=>opts.onGhost(g));
+    cells.append(gb);
+  }
+  tray.append(cells);
+  tray.setAttribute("aria-label",opts.label||"Rush Hour board");
+}
+function fillPresetSelect(sel,def){
+  let group=null,tier=null;
+  PRESETS.forEach((p,i)=>{ if(p.difficulty!==tier){tier=p.difficulty;group=el("optgroup",{label:tier});sel.append(group);} group.append(el("option",{value:String(i),text:`${p.name} (shortest ${p.optimalMoves})`})); });
+  sel.value=String(def);
+}
+function stat(label,value,hl){ return `<div class="stat${hl?" hl":""}"><dt>${label}</dt><dd>${value}</dd></div>`; }
+
+/* ---------- Lab ---------- */
+const lab={b:null,s:null,hist:[],sel:null};
+function labLoad(){ const p=PRESETS[+$("labPreset").value]; lab.b=makeBoard(p.board); lab.s=lab.b.initial; lab.hist=[]; lab.sel=null; labRender(); }
+function labRender(){
+  const b=lab.b,s=lab.s, succ=successors(b,s), hb=hBlockers(b,s), cd=chainDetail(b,s), exact=exactDistance(b,s);
+  const ghosts= lab.sel===null? [] : succ.filter(x=>x[1]===lab.sel).map(([st,i,d])=>({i,anchor:+st[i],delta:d,state:st}));
+  drawBoard($("labTray"),b,s,{sel:lab.sel,blockers:$("labShowBlk").checked?cd.blocking:[],chain:$("labShowChain").checked?cd.extra:[],ghosts,
+    onPick:i=>{lab.sel=lab.sel===i?null:i;labRender();},onGhost:g=>{lab.hist.push(s);lab.s=g.state;lab.sel=null;labRender();},label:"Interactive board"});
+  const goal=atGoal(b,s);
+  $("labStats").innerHTML=stat("Moves made",lab.hist.length)+stat("Legal moves",succ.length)+stat("h blocking cars",hb,true)+stat("h blocking chain",cd.h,true)+stat("True distance h*",exact===null?"&gt;20k":exact===Infinity?"none":exact)+stat("Goal?",goal?"yes":"no");
+  $("labState").textContent="bytes(["+b.vehicles.map((v,i)=>s[i]).join(", ")+"])   ←  "+b.vehicles.map((v,i)=>`${v.id}=${s[i]}`).join("  ");
+  $("labMoveNote").textContent= lab.sel===null? `Each of the ${succ.length} legal moves is one successor state. Click a car to see its slides.` : `${b.vehicles[lab.sel].id} has ${ghosts.length} legal slide${ghosts.length===1?"":"s"} here. A slide of any length counts as one move.`;
+  const okA= exact===null||exact===Infinity|| (hb<=exact && cd.h<=exact);
+  $("labCheck").innerHTML=`<b>Admissibility check on this state</b>`+(exact===null||exact===Infinity? "No exact distance to compare with here." :
+     `blocking cars ${hb} ≤ blocking chain ${cd.h} ≤ true distance ${exact} <span class="${okA?"ok":"bad"}">${okA?"✓ holds":"✗ broken"}</span>`)+
+     (cd.extra.length? `<br>The chain adds ${cd.extra.map(i=>b.vehicles[i].id).join(", ")}: ${cd.extra.length===1?"it sits":"they sit"} where a blocker must pass to leave X’s row.`:"");
+  $("labUndo").disabled=!lab.hist.length;
+}
+fillPresetSelect($("labPreset"),8);
+$("labPreset").addEventListener("change",labLoad);
+$("labReset").addEventListener("click",labLoad);
+$("labUndo").addEventListener("click",()=>{ if(lab.hist.length){lab.s=lab.hist.pop();lab.sel=null;labRender();} });
+$("labShowBlk").addEventListener("change",labRender);
+$("labShowChain").addEventListener("change",labRender);
+labLoad();
+
+/* ---------- Engine ---------- */
+const eng={e:null,b:null,timer:null,last:null};
+const RULES={bfs:"FIFO queue · goal tested when generated · optimal",astar:"f = g + h · goal tested when popped · may reopen · optimal",wastar:"f = g + w·h · no reopening · at most w × shortest",greedy:"priority = h only · no reopening · no length guarantee"};
+function engReset(){
+  engStop(); const p=PRESETS[+$("engPreset").value]; eng.b=makeBoard(p.board);
+  const algo=$("engAlgo").value; $("engHeur").disabled=algo==="bfs"; $("engWeight").disabled=algo!=="wastar";
+  eng.e=new Engine(eng.b,algo,$("engHeur").value,+$("engWeight").value); eng.last=null; eng.optimal=p.optimalMoves; engRender();
+}
+function engRender(){
+  const e=eng.e,b=eng.b,l=eng.last;
+  const done=e.done();
+  let show=e.current;
+  if(done && e.path){ $("engReplay").hidden=false; const sl=$("engReplaySlider"); sl.max=e.moves; if(+sl.value>e.moves) sl.value=e.moves; show=e.path[+sl.value]; $("engReplayN").textContent=`${sl.value} / ${e.moves}`;
+    $("engMoves").textContent=e.path.slice(1).map((st,k)=>{const prev=e.path[k];for(let i=0;i<st.length;i++) if(st[i]!==prev[i]){const d=+st[i]-+prev[i];return `${b.vehicles[i].id}${d>0?"+":""}${d}`;}}).join("  ");}
+  else $("engReplay").hidden=true;
+  drawBoard($("engTray"),b,show,{blockers:e.st.informed?blockerIndices(b,show):[],label:"Board of the state being expanded"});
+  const st=$("engStatus"); st.textContent=e.status; st.className="status "+e.status;
+  $("engRule").textContent=RULES[e.algo];
+  const sm=e.summary();
+  let g,h,f;
+  if(done&&e.path){ g=+$("engReplaySlider").value; h=e.estimate(show); f=e.usesHeap?priority(e.algo,g,h,e.w)[0]:null; }
+  else { g=l?l.g:0; h=l?l.h:e.estimate(b.initial); f=l&&l.f!==undefined?l.f:(e.usesHeap?priority(e.algo,0,h,e.w)[0]:null); }
+  $("engStats").innerHTML=stat("Expanded",sm.expanded,true)+stat("Discovered",sm.discovered)+stat("Frontier",done?e.finalFrontier:e.frontierSize())+stat("Peak frontier",sm.peak)+
+    stat("g (moves so far)",g)+stat("h",h===null?"–":h)+stat(e.algo==="greedy"?"priority (h)":"f",f===null?"–":(Number.isInteger(f)?f:f.toFixed(1)))+
+    (done&&e.moves!==null?stat("Solution",`${e.moves} ${e.moves===eng.optimal?'<span class="chip good">shortest</span>':`<span class="chip warn">+${e.moves-eng.optimal}</span>`}`,true):stat("Shortest known",eng.optimal));
+  // log
+  let txt;
+  if(!l) txt= !done? "Ready. The frontier holds only the start state. Press Step." : e.expanded===0&&e.status==="solved"? "The start is already a goal." :
+    `Finished: ${e.status}${e.moves!==null?` with ${e.moves} moves`:""} after ${e.expanded} expansions.${e.path?" Drag the replay slider to watch the solution; g and h above follow the replayed position.":""}`;
+  else{
+    const head=`Popped state #${l.id} (g = ${l.g}${l.h!==null?`, h = ${l.h}`:""}${l.f!==undefined?`, ${e.algo==="greedy"?"priority":"f"} = ${Number.isInteger(l.f)?l.f:l.f.toFixed(1)}`:""}). `;
+    if(l.phase==="goalsel") txt=head+`It is a goal, and it was chosen with the best priority, so the search stops: ${e.moves} moves.`;
+    else if(l.phase==="goalgen") txt=head+`While generating its successors, BFS met a goal at depth ${e.moves}. Every shallower level is already done, so this is the shortest solution.`;
+    else if(l.phase==="empty") txt=head+"No successors left anywhere: the puzzle is unsolvable.";
+    else if(l.phase==="limited") txt=head+"The state limit was reached.";
+    else txt=head+`Generated ${l.generated} successors: ${l.added} new, ${l.improved} reached by a cheaper path, ${l.skipped} already known and skipped.`;
+  }
+  $("engLog").textContent=txt;
+  const on=new Set(), dim=new Set();
+  if(l){ on.add("pop"); if(l.phase==="goalsel") on.add("goalsel"); else { on.add("expand"); on.add("loop"); on.add("discover"); if(l.phase==="goalgen") on.add("goalgen"); if(l.phase==="empty") on.add("empty"); } }
+  if(e.algo==="bfs") dim.add("goalsel"); else dim.add("goalgen");
+  for(const li of $("engPseudo").children){ li.classList.toggle("on",on.has(li.dataset.k)); li.classList.toggle("dim",dim.has(li.dataset.k)&&!on.has(li.dataset.k)); }
+  // frontier
+  const ft=$("engFrontier");
+  if(done){ ft.innerHTML=`<tr><td class="note">The search has finished${e.path?"; drag the replay slider to watch the solution":""}.</td></tr>`; }
+  else{
+    const rows=e.frontierPreview(8);
+    const keyName=e.algo==="bfs"?"":e.algo==="greedy"?"h":"f";
+    ft.innerHTML=`<tr><th>#</th><th>state id</th><th class="num">g</th>${e.usesHeap?`<th class="num">h</th><th class="num">${keyName}</th>`:""}</tr>`+
+      rows.map((r,k)=>`<tr class="${k===0?"next":""}"><td>${k===0?"next":k+1}</td><td class="mono">#${r.id}</td><td class="num">${r.g}</td>${e.usesHeap?`<td class="num">${r.h}</td><td class="num">${Number.isInteger(r.key)?r.key:r.key.toFixed(1)}</td>`:""}</tr>`).join("")+
+      `<tr><td colspan="5" class="note">${e.frontierSize()} states on the frontier${e.algo==="bfs"?" (first in, first out)":"; ties go to smaller h, then to the state found first"}.</td></tr>`;
+  }
+  $("engStep").disabled=done; $("engPlay").disabled=done; $("engFinish").disabled=done;
+}
+function engStepOnce(){ if(eng.e.done()) return false; eng.last=eng.e.step()||eng.last; return !eng.e.done(); }
+function engStop(){ if(eng.timer){clearInterval(eng.timer);eng.timer=null;} $("engPlay").textContent="Play"; }
+$("engStep").addEventListener("click",()=>{engStop();engStepOnce();engRender();});
+$("engPlay").addEventListener("click",()=>{
+  if(eng.timer){engStop();return;}
+  $("engPlay").textContent="Pause";
+  eng.timer=setInterval(()=>{ const sp=+$("engSpeed").value; let more=true; for(let k=0;k<Math.max(1,(sp-5)*6)&&more;k++) more=engStepOnce(); engRender(); if(!more) engStop(); }, Math.max(30, 600-sp()*55));
+  function sp(){return +$("engSpeed").value;}
+});
+$("engFinish").addEventListener("click",()=>{engStop();eng.e.run();const e=eng.e;eng.last=null;$("engReplaySlider").value=e.moves||0;engRender();});
+$("engReset").addEventListener("click",engReset);
+for(const id of ["engPreset","engAlgo","engHeur","engWeight"]) $(id).addEventListener("change",engReset);
+$("engReplaySlider").addEventListener("input",engRender);
+fillPresetSelect($("engPreset"),8);
+engReset();
+
+/* ---------- Compare ---------- */
+const CONFIGS=[["bfs",null,null]];
+for(const h of ["blockers","blocking_chain"]){ CONFIGS.push(["astar",h,null]); for(const w of [1.5,2,3,5]) CONFIGS.push(["wastar",h,w]); CONFIGS.push(["greedy",h,null]); }
+const HNAME={blockers:"blocking cars",blocking_chain:"blocking chain"};
+function cfgLabel(a,h,w){ const n=a==="wastar"?`Weighted A* (w = ${w})`:{bfs:"BFS",astar:"A*",greedy:"Greedy"}[a]; return h?`${n}, ${HNAME[h]}`:n; }
+function runCompare(){
+  const p=PRESETS[+$("cmpPreset").value], b=makeBoard(p.board);
+  const res=CONFIGS.map(([a,h,w])=>({a,h,w,...new Engine(b,a,h||"blockers",w||2).run().summary()}));
+  const maxE=Math.max(...res.map(r=>r.expanded),1);
+  $("cmpTable").innerHTML=`<tr><th>Configuration</th><th class="num">Moves</th><th class="num">Expanded</th><th class="barcell"></th><th class="num">Discovered</th><th class="num">Peak frontier</th></tr>`+
+   res.map(r=>`<tr><td>${cfgLabel(r.a,r.h,r.w)}</td><td class="num">${r.moves??"–"} ${r.moves===p.optimalMoves?'<span class="chip good">shortest</span>':r.moves!=null?`<span class="chip warn">+${r.moves-p.optimalMoves}</span>`:""}</td><td class="num">${r.expanded.toLocaleString("en-US")}</td><td class="barcell"><div class="bar ${r.a}" style="width:${100*r.expanded/maxE}%"></div></td><td class="num">${r.discovered.toLocaleString("en-US")}</td><td class="num">${r.peak.toLocaleString("en-US")}</td></tr>`).join("")+
+   `<tr><td colspan="6" class="note">Shortest possible for ${p.name}: ${p.optimalMoves} moves. These counts are the same as this puzzle’s rows in docs/results/benchmark.csv.</td></tr>`;
+}
+fillPresetSelect($("cmpPreset"),31);
+$("cmpRun").addEventListener("click",runCompare);
+$("cmpPreset").addEventListener("change",runCompare);
+
+/* ---------- Benchmark table ---------- */
+const BENCH=[["BFS","32/32","100%","0.00 / 0",793,250,"8.3"],["A*, blocking cars","32/32","100%","0.00 / 0",508,202,"7.1"],["Weighted A* (w = 1.5), blocking cars","32/32","100%","0.00 / 0",499,209,"7.1"],["Weighted A* (w = 2), blocking cars","32/32","88%","0.16 / 2",427,216,"6.5"],["Weighted A* (w = 3), blocking cars","32/32","81%","0.38 / 3",385,222,"6.9"],["Weighted A* (w = 5), blocking cars","32/32","75%","0.66 / 4",314,220,"5.8"],["Greedy, blocking cars","32/32","75%","0.66 / 4",210,245,"3.9"],["A*, blocking chain","32/32","100%","0.00 / 0",357,165,"11.1"],["Weighted A* (w = 1.5), blocking chain","32/32","97%","0.03 / 1",317,169,"10.5"],["Weighted A* (w = 2), blocking chain","32/32","75%","0.38 / 3",283,167,"9.9"],["Weighted A* (w = 3), blocking chain","32/32","72%","0.56 / 3",241,162,"8.5"],["Weighted A* (w = 5), blocking chain","32/32","72%","0.62 / 4",206,174,"7.5"],["Greedy, blocking chain","32/32","72%","0.62 / 4",138,194,"5.6"]];
+$("benchTable").innerHTML=`<tr><th>Configuration</th><th>Solved</th><th class="num">Shortest found</th><th class="num">Extra moves (mean / max)</th><th class="num">Expanded (mean)</th><th class="barcell"></th><th class="num">Peak frontier</th><th class="num">Time ms (mean)</th></tr>`+
+  BENCH.map(r=>{const cls=r[0].startsWith("BFS")?"bfs":r[0].startsWith("A*")?"astar":r[0].startsWith("Weighted")?"wastar":"greedy";return `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${r[4]}</td><td class="barcell"><div class="bar ${cls}" style="width:${100*r[4]/793}%"></div></td><td class="num">${r[5]}</td><td class="num">${r[6]}</td></tr>`;}).join("");
+
+/* ---------- Q&A ---------- */
+const QA=[
+ ["Why is a slide of several cells one move, not several?","That is the standard Rush Hour rule and the way puzzles are counted. In <code>successors</code> each destination along the lane is its own successor with cost 1, so \"shortest\" means fewest slides. Our heuristics are admissible under exactly this cost model."],
+ ["Why is BFS optimal here? Isn’t it uninformed?","Every move costs 1, so BFS reaches states in order of their number of moves. The first goal it generates is at the smallest depth. That is why we test the goal at generation for BFS: nothing shallower can still be a goal."],
+ ["How do you know your heuristics are admissible?","By argument and by test. Each counted vehicle is distinct and must move at least once, so the count cannot exceed the real number of moves. <code>test_heuristics.py</code> also computes exact distances with a reverse BFS and checks h ≤ h* and h(n) ≤ 1 + h(n′) on every reachable state of all 32 presets."],
+ ["What is the difference between admissible and consistent, and why does it matter?","Admissible: never overestimates the remaining cost. Consistent: h drops by at most the step cost along any move. With a consistent heuristic, A* has found the best path to a state when it first expands it, so it never needs to reopen states. Our A* still supports reopening, so it would stay optimal with any admissible heuristic."],
+ ["Why can Weighted A* be non-optimal, and what is the bound?","Multiplying h by w > 1 makes the search trust the estimate more and lean toward states that look close to the goal. With an admissible h, the solution is at most w times the shortest. The benchmark checks that bound on every run, and it held: the largest excess was 4 moves."],
+ ["Why does Greedy sometimes expand fewer states but find longer solutions?","It ignores g completely and always expands the state with the smallest h. That heads quickly toward a goal, but nothing makes it prefer a short route, so on Expert puzzles only 25% of its solutions were the shortest."],
+ ["How do you break ties, and why does it matter?","A*-style searches prefer smaller h among equal f, then the state discovered first. Greedy prefers smaller g among equal h. The fixed order makes every run reproducible, so the benchmark can check that three repeated runs give identical counts."],
+ ["How do you avoid revisiting states?","Every discovered state is stored in a dictionary (<code>self.nodes</code>) keyed by its bytes, with its cost and parent. This is graph search, not tree search: a known state is only pushed again if a strictly cheaper path to it is found."],
+ ["How does the priority queue handle a cheaper path to a state already on the frontier?","Python’s <code>heapq</code> has no decrease-key, so we push a new entry and record the current cost in <code>open_cost</code>. When an old entry is popped, its cost no longer matches and it is skipped (lazy deletion). <code>_compact_heap</code> clears stale entries when they pile up."],
+ ["How do you know the optimal length of each puzzle?","The generator runs a reverse BFS from every goal position, which gives exact distances, and picks the farthest position. A forward BFS must then reach the same length, or generation fails."],
+ ["What happens if a puzzle has no solution or is too big?","If the frontier runs out, the status is \"unsolvable\". If the search hits 100,000 states or 8 seconds, it is \"limited\", and we never claim that means unsolvable. A test checks this difference."],
+ ["Is the comparison fair?","Yes: the same 32 boards, the same successor function, tie rules and limits, the same interpreter, warm-up runs and the median of three timings. We focus on expanded states because they do not depend on the machine."],
+ ["Why is A* with the blocking chain slower in milliseconds even though it expands fewer states?","The chain heuristic does more work per state: it looks at escape routes and takes a minimum over combinations. It expands about 30% fewer states than blocking cars but costs more time per state, so its mean time is higher (11.1 ms against 7.1 ms)."],
+ ["Where does the AI code run in the app?","The same Python package runs in the browser through Pyodide, inside a web worker. The interface only draws the frames the engine returns; all search logic is the Python you see here."]
+];
+$("qaList").innerHTML=QA.map(([q,a])=>`<details class="qa"><summary>${q}</summary><div>${a}</div></details>`).join("");
+</script>
+</body>
+</html>
