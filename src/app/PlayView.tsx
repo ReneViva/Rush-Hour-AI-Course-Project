@@ -1,6 +1,7 @@
-import type { FormEvent } from 'react';
+import { useMemo, type FormEvent } from 'react';
 import { Board as PuzzleBoard } from '../components/Board';
 import { Icon } from '../components/Icons';
+import { analysePosition, DISTANCE_LIMIT } from '../lib/analysis';
 import { boardCaption } from '../lib/captions';
 import { blockersOf, legalMoves, type Board, type Move } from '../lib/model';
 import { ALGORITHMS, algorithmInfo } from '../solver/algorithms';
@@ -48,6 +49,8 @@ export function PlayView(props: PlayViewProps) {
   const moves = selected && !solved ? legalMoves(board, selected) : [];
   const boardName = preset?.name ?? 'Custom board';
   const movesText = pluralMoves(moveCount);
+  const analysis = useMemo(() => analysePosition(board), [board]);
+  const trueDistance = analysis?.trueDistance;
 
   return (
     <>
@@ -67,7 +70,7 @@ export function PlayView(props: PlayViewProps) {
           </div>
           <figure className="figure-plate">
             <PuzzleBoard board={board} label="Playable puzzle board" mode="play" selected={selected} onSelect={props.onSelect}
-              onMove={solved ? undefined : props.onMove} blockers={blockersOf(board)} animate />
+              onMove={solved ? undefined : props.onMove} blockers={blockersOf(board)} animate showSlides />
             <figcaption className="figure-caption"><span className="figure-number">Fig. 1</span>{boardCaption(board)}</figcaption>
           </figure>
           <div className="board-footer">
@@ -133,6 +136,21 @@ export function PlayView(props: PlayViewProps) {
             </form>
             {random.error && <p className="status status--error" role="status">{random.error}</p>}
             {solverStatus === 'error' && <button type="button" className="button button--quiet" onClick={props.onRetrySolver}>Retry solver</button>}
+            {analysis && (
+              <section className="position-stats" aria-label="This position">
+                <h3>This position</h3>
+                <dl>
+                  <div><dt>Moves made</dt><dd>{moveCount}</dd></div>
+                  <div><dt>Legal moves</dt><dd>{analysis.legalMoves}</dd></div>
+                  <div className="position-stats--estimate"><dt>h, blocking cars</dt><dd>{analysis.blockingCars}</dd></div>
+                  <div className="position-stats--estimate"><dt>h, blocking chain</dt><dd>{analysis.blockingChain}</dd></div>
+                  <div><dt>True distance h*</dt>
+                    <dd title={trueDistance === null ? `Not computed: more than ${DISTANCE_LIMIT.toLocaleString('en-US')} positions` : undefined}>
+                      {trueDistance === null ? '—' : trueDistance === Infinity ? 'None' : trueDistance}</dd></div>
+                  <div><dt>Goal reached</dt><dd>{analysis.atGoal ? 'Yes' : 'No'}</dd></div>
+                </dl>
+              </section>
+            )}
             {piece && !solved && (
               <div className="selection-tools">
                 <h3>{piece.id === 'X' ? 'Target car X selected' : `Vehicle ${piece.id} selected`}</h3>

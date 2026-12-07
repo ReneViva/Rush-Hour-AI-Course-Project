@@ -19,6 +19,8 @@ type BoardProps = {
   blockers?: string[]
   highlight?: string | null
   animate?: boolean
+  /** In play mode, outline every legal slide of the selected vehicle and let a click make it. */
+  showSlides?: boolean
 }
 
 type Drag = {
@@ -88,7 +90,7 @@ function VehicleArtwork({ id }: { id: string }) {
 }
 
 export function Board({ board, label, mode = 'play', selected, onSelect, onMove, onCell, onRelocate,
-  blockers = noBlockers, highlight, animate = true }: BoardProps) {
+  blockers = noBlockers, highlight, animate = true, showSlides = false }: BoardProps) {
   const grid = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
   const suppressClick = useRef(false)
@@ -115,6 +117,7 @@ export function Board({ board, label, mode = 'play', selected, onSelect, onMove,
   const editableCells = mode === 'edit' && Boolean(onCell)
   const firstOpenCell = editableCells ? cells.find(({ index }) => !occupied.has(index))?.index ?? -1 : -1
   const focusCell = cells[cursor] && !occupied.has(cursor) ? cursor : firstOpenCell
+  const slidingVehicle = preview ? undefined : board.vehicles.find(({ id }) => id === selected)
   const exitRow = board.vehicles.find(({ id }) => id === 'X')?.row ?? -1
   const summary = mode === 'read'
     ? `${label}, ${board.rows} rows by ${board.cols} columns. ${board.vehicles.map(vehicleLabel).join('. ')}.${exitRow >= 0 ? ` Exit on the right of row ${String.fromCharCode(65 + exitRow)}.` : ''}`
@@ -243,6 +246,24 @@ export function Board({ board, label, mode = 'play', selected, onSelect, onMove,
               }} />
           })}
         </div>
+        {showSlides && mode === 'play' && onMove && slidingVehicle ? legalMoves(board, slidingVehicle.id).map(({ delta }) => {
+          const [row, col] = cellOf(slidingVehicle, delta)
+          const width = slidingVehicle.axis === 'H' ? slidingVehicle.length : 1
+          const height = slidingVehicle.axis === 'V' ? slidingVehicle.length : 1
+          const direction = slidingVehicle.axis === 'V' ? (delta < 0 ? 'up' : 'down') : (delta < 0 ? 'left' : 'right')
+          const style = {
+            '--vehicle-width': `${width / board.cols * 100}%`,
+            '--vehicle-height': `${height / board.rows * 100}%`,
+            '--vehicle-x': `${col / width * 100}%`,
+            '--vehicle-y': `${row / height * 100}%`,
+          } as CSSProperties
+          return <button type="button" key={delta} tabIndex={-1} style={style}
+            className={`puzzle-slide puzzle-slide--${delta < 0 ? 'back' : 'forward'}`}
+            aria-label={`Slide ${slidingVehicle.id} ${direction} ${Math.abs(delta)}`}
+            onClick={() => onMove({ id: slidingVehicle.id, delta })}>
+            <span>{delta > 0 ? '+' : '−'}{Math.abs(delta)}</span>
+          </button>
+        }) : null}
         {exitRow >= 0 ? <div className="puzzle-exit" aria-hidden="true"><Icon name="arrow" size={16} /><span>EXIT</span></div> : null}
         {board.vehicles.map((vehicle) => {
           const currentPreview = preview?.id === vehicle.id ? preview : null

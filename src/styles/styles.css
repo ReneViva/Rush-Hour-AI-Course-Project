@@ -229,6 +229,13 @@ code { font: 600 .9em var(--mono); }
 .selection-tools { display: grid; align-items: stretch; border-top: 1px solid var(--line); padding-top: 14px; }
 .selection-tools h3 { color: var(--ink); font-size: .9rem; font-weight: 750; }
 .selection-tools .button { min-height: 34px; padding: 5px 10px; font-size: .8rem; }
+.position-stats { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.position-stats h3 { color: var(--ink); font-size: .9rem; font-weight: 750; }
+.position-stats dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 0; }
+.position-stats dl > div { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--plate); }
+.position-stats dl > .position-stats--estimate { border-color: var(--spot-line); background: var(--spot-tint); }
+.position-stats dt { color: var(--muted); font-size: .76rem; font-weight: 700; }
+.position-stats dd { margin: 2px 0 0; color: var(--ink); font: 700 1.05rem/1.3 var(--mono); font-variant-numeric: tabular-nums; }
 .segmented { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--plate-sunk); }
 .segmented .button { flex: 1 1 auto; min-height: 34px; border: 0; }
 .legend-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: .8rem; font-weight: 650; }
@@ -453,6 +460,32 @@ option { color: var(--ink); }
 .puzzle-board--animate .puzzle-vehicle--dragging { z-index: 4; transition: none; cursor: grabbing; }
 .puzzle-vehicle--dragging .vehicle-body { box-shadow: inset 0 0 0 1px var(--car-edge), 0 6px 12px var(--car-drop), 0 16px 28px -8px var(--car-drop); }
 .puzzle-vehicle--invalid .vehicle-body { outline: 2px dashed var(--red); opacity: .66; }
+.puzzle-slide {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 1;
+  display: flex;
+  width: var(--vehicle-width);
+  height: var(--vehicle-height);
+  padding: var(--piece-gap);
+  border: 0;
+  background: none;
+  transform: translate(var(--vehicle-x), var(--vehicle-y));
+}
+.puzzle-slide span {
+  display: flex;
+  flex: 1;
+  padding: 4px 7px;
+  border: 2px dashed var(--spot);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--spot-tint) 70%, transparent);
+  color: var(--spot);
+  font: 700 var(--id-size)/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.puzzle-slide--back span { align-items: flex-start; justify-content: flex-start; }
+.puzzle-slide--forward span { align-items: flex-end; justify-content: flex-end; }
+.puzzle-slide:hover span { background: var(--spot-tint); border-style: solid; }
 
 @media (forced-colors: active) {
   .puzzle-vehicle--selected .vehicle-body { outline-color: Highlight; }
